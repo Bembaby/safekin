@@ -11,9 +11,22 @@ export ANDROID_AVD_HOME="$RUNNER_TEMP/safekin-avds"
 mkdir -p "$ANDROID_AVD_HOME"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 adb start-server
-if [[ ! -w /dev/kvm ]]; then
-  sudo -n setfacl -m "u:$(id -un):rw" /dev/kvm
-fi
+
+# Linux announces a KVM change whenever a virtual machine starts or stops. udev then restores the
+# device permissions, so a one-time grant is lost before the second emulator. Use a rule instead.
+function allow_kvm() {
+  echo "KERNEL==\"kvm\", OWNER=\"$(id -un)\", MODE=\"0660\"" |
+    sudo -n tee /etc/udev/rules.d/99-safekin-kvm.rules > /dev/null
+  sudo -n udevadm control --reload-rules
+  sudo -n udevadm trigger --action=change --name-match=kvm
+  sudo -n udevadm settle --timeout=20
+  if [[ ! -r /dev/kvm || ! -w /dev/kvm ]]; then
+    ls -l /dev/kvm >&2
+    echo 'The runner cannot use KVM.' >&2
+    exit 1
+  fi
+}
+allow_kvm
 
 function install_apk() {
   adb -s "$serial" install -t "$1"
@@ -63,26 +76,20 @@ function start_device() {
   device="$1"
   serial="emulator-$2"
   echo no | avdmanager create avd --name "$device" --package "$3" --device "$4"
-  local attempt
-  # Retry only a failed startup, once. Installs and tests are never repeated.
-  for attempt in 1 2; do
-    echo "Starting $device (attempt $attempt)."
-    emulator -avd "$device" -port "$2" -no-window -gpu software -no-snapshot -no-audio \
-      -no-boot-anim -no-metrics -accel on -cores 2 -memory 2048 > "$RUNNER_TEMP/$device.log" 2>&1 &
-    pid="$!"
-    if wait_for_boot; then
-      adb -s "$serial" shell svc power stayon true
-      adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
-      adb -s "$serial" shell wm dismiss-keyguard
-      return
-    fi
+  echo "Starting $device."
+  emulator -avd "$device" -port "$2" -no-window -gpu software -no-snapshot -no-audio \
+    -no-boot-anim -no-metrics -accel on -cores 2 -memory 2048 > "$RUNNER_TEMP/$device.log" 2>&1 &
+  pid="$!"
+  if ! wait_for_boot; then
     echo "$device did not become ready. Device list and emulator log follow." >&2
     timeout 10s adb devices >&2 || true
-    tail -n 40 "$RUNNER_TEMP/$device.log" >&2
-    stop_device
-  done
-  echo "Emulator boot failed twice for $device." >&2
-  exit 1
+    ls -l /dev/kvm >&2
+    tail -n 60 "$RUNNER_TEMP/$device.log" >&2
+    exit 1
+  fi
+  adb -s "$serial" shell svc power stayon true
+  adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
+  adb -s "$serial" shell wm dismiss-keyguard
 }
 
 pid=''

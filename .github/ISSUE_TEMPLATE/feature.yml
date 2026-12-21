@@ -1,0 +1,26 @@
+name: Suggest an improvement
+description: Describe the need, a fictional example and a way to test it.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Leave out personal health stories, identifying details, files and credentials.
+        Use [private reporting](https://github.com/Bembaby/safekin/security/advisories/new) for a security concern.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Who would this help and what would they do?
+      description: Use a fictional example.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: How would we know it works?
+      description: Include what should happen offline, with missing data or without permission.
+    validations:
+      required: true
+  - type: textarea
+    id: permission
+    attributes:
+      label: Would this change what data is collected, stored, shared or removed?

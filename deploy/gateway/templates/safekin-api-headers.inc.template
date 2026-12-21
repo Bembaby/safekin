@@ -1,0 +1,17 @@
+# Headers for the SafeKin API. A proxy_set_header in a location replaces the inherited list, so the
+# complete allow-list is repeated here. An absent request header is not sent at all.
+proxy_set_header Connection "";
+proxy_set_header Accept $http_accept;
+proxy_set_header Authorization $http_authorization;
+proxy_set_header Content-Type $content_type;
+proxy_set_header Cookie $http_cookie;
+proxy_set_header Origin $http_origin;
+proxy_set_header If-Match $http_if_match;
+proxy_set_header Sec-Fetch-Site $http_sec_fetch_site;
+proxy_set_header X-CSRF-TOKEN $http_x_csrf_token;
+proxy_set_header X-Device-Proof $http_x_device_proof;
+# The API refuses these two. They are passed so that its own rule decides.
+proxy_set_header Content-Encoding $http_content_encoding;
+proxy_set_header X-HTTP-Method-Override $http_x_http_method_override;
+# Proof that the request came through this gateway. The API conceals every protected route without it.
+proxy_set_header X-SafeKin-Gateway "${SAFEKIN_GATEWAY_SECRET}";

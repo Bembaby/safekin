@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <provider android:authorities="com.android.externalstorage.documents;com.android.providers.downloads.documents" />
+        <intent>
+            <action android:name="android.intent.action.CREATE_DOCUMENT" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+    <application>
+        <provider android:name="dev.safekin.security.VisitProvider"
+            android:authorities="${applicationId}.visit" android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/visit_paths" />
+        </provider>
+    </application>
+</manifest>

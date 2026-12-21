@@ -1,0 +1,234 @@
+/* The day ledger: every selected day keeps its own column, with or without a total. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+.range {
+  font-size: 0.9375rem;
+  font-weight: 560;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* One reserved line for deliberate inspection, so the chart never jumps. */
+.readout {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: var(--sunk, color-mix(in srgb, var(--card) 40%, var(--bg)));
+}
+.hint {
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 14px;
+  color: var(--ink);
+}
+.readDay {
+  font-size: 0.9375rem;
+  font-weight: 560;
+  color: var(--soft);
+}
+.readValue {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+  font-weight: 560;
+  color: var(--ink);
+}
+.readValue strong {
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.readValue svg {
+  align-self: center;
+}
+
+.plot {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 10px;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.plot:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+.plot svg {
+  display: block;
+  max-width: none;
+  touch-action: pan-x pan-y;
+}
+.grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.baseline {
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+.axis {
+  fill: var(--soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.weekday {
+  font-weight: 650;
+}
+.strong {
+  fill: var(--ink);
+  font-weight: 700;
+}
+.bar {
+  fill: var(--main);
+}
+.band {
+  fill: color-mix(in srgb, var(--warn) 9%, transparent);
+}
+.focus {
+  fill: color-mix(in srgb, var(--main) 12%, transparent);
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+
+.details {
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.details summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  color: var(--main);
+  font-weight: 640;
+  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.details summary::-webkit-details-marker {
+  display: none;
+}
+.details summary:hover {
+  background: color-mix(in srgb, var(--main) 8%, var(--card));
+}
+.chevron {
+  margin-left: auto;
+  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.details[open] .chevron {
+  transform: rotate(180deg);
+}
+.table {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.table caption {
+  padding: 8px 10px 12px;
+  text-align: left;
+  font-size: 0.9375rem;
+  color: var(--soft);
+}
+.table th,
+.table td {
+  padding: 11px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.table thead th {
+  font-size: 0.9375rem;
+  font-weight: 650;
+  color: var(--soft);
+  border-bottom-color: var(--edge);
+}
+.table td,
+.table th:last-child {
+  text-align: right;
+}
+.table tbody th {
+  font-weight: 450;
+  color: var(--ink);
+}
+.table td {
+  font-weight: 640;
+  color: var(--ink);
+}
+.table td svg {
+  margin-right: 8px;
+}
+.table tr:not([data-kind="total"]) td {
+  font-weight: 480;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus,
+  .chevron,
+  .details summary {
+    transition: none;
+  }
+}
+@media (forced-colors: active) {
+  .bar {
+    fill: CanvasText;
+  }
+  .grid {
+    stroke: GrayText;
+  }
+  .baseline {
+    stroke: CanvasText;
+  }
+  .axis,
+  .strong {
+    fill: CanvasText;
+  }
+  .band {
+    fill: transparent;
+  }
+  .focus {
+    fill: Highlight;
+    opacity: 0.35;
+  }
+  .readout {
+    border: 1px solid CanvasText;
+  }
+}

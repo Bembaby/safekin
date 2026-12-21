@@ -5,14 +5,24 @@
 *.pem
 *.key
 *.p12
+*.dpapi
 *.mobileprovision
 credentials.json
 secrets.json
 
-# Health data. Never commit real or exported patient data.
-*.sqlite
-*.sqlite3
-*.db
+# Keep reports, database copies and their journals out of proposed changes.
+*.[pP][dD][fF]
+*.[cC][sS][vV]
+!/docs/research/evidence.csv
+*.[tT][sS][vV]
+*.[zZ][iI][pP]
+*.[dD][uU][mM][pP]
+*.[sS][qQ][lL][iI][tT][eE]
+*.[sS][qQ][lL][iI][tT][eE]3
+*.[sS][qQ][lL][iI][tT][eE]-*
+*.[sS][qQ][lL][iI][tT][eE]3-*
+*.[dD][bB]
+*.[dD][bB]-*
 /data/
 /exports/
 *.healthdata
@@ -29,6 +39,18 @@ __pycache__/
 *.py[cod]
 
 # Build output
+.gradle/
+.kotlin/
+local.properties
+.safekin/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.hprof
+playwright-report/
+test-results/
+*.class
 dist/
 build/
 out/

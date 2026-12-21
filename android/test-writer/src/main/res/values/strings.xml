@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">SafeKin Test Writer</string>
+    <string name="privacy">Emulator tests only. Writes three fictional records to Health Connect. It never reads health records.</string>
+    <string name="permissions">Granted %1$d of 3 test permissions</string>
+    <string name="intro">Dedicated emulator only. Uses fictional readings for yesterday.</string>
+    <string name="failure">Test operation failed · %1$s</string>
+    <string name="allow">Allow test writes</string>
+    <string name="insert">Insert examples</string>
+    <string name="correct">Correct example</string>
+    <string name="remove_step">Remove test step record</string>
+    <string name="removed_step">Removed one test step record</string>
+    <string name="remove_all">Remove all three examples</string>
+    <string name="removed_all">Removed test examples</string>
+    <string name="corrected">Corrected test records</string>
+    <plurals name="inserted">
+        <item quantity="one">Inserted %1$d example</item>
+        <item quantity="other">Inserted %1$d examples</item>
+    </plurals>
+</resources>

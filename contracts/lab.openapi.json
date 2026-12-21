@@ -1,0 +1,256 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SafeKin loopback exercise",
+    "version": "1.0.0",
+    "description": "Isolated synthetic exercise. One short-lived same-origin browser session controls an artificial grant. POST one compact JWE per delivery with a new UUID. Retry identical deliveries only. Never enter real records. No production accounts, device pairing or endpoints."
+  },
+  "components": {
+    "securitySchemes": {
+      "lab": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "SAFEKIN_LAB"
+      },
+      "csrf": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-CSRF-TOKEN"
+      }
+    },
+    "schemas": {
+      "Delivery": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deliveryId",
+          "metric",
+          "ciphertext"
+        ],
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "steps",
+              "sleep"
+            ]
+          },
+          "ciphertext": {
+            "type": "string",
+            "minLength": 64,
+            "maxLength": 8192,
+            "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]{16}\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{22}$"
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "csrf"
+        ],
+        "properties": {
+          "csrf": {
+            "type": "string"
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grantId",
+          "acceptedAt",
+          "expiresAt"
+        ],
+        "properties": {
+          "grantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "status",
+          "code"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/lab/v1/session": {
+      "get": {
+        "operationId": "startLab",
+        "responses": {
+          "200": {
+            "description": "Issue session and CSRF tokens",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Session"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 invalid, 403 session or CSRF, 404 unavailable, 409 conflicting delivery, 413 oversized, 415 unsupported format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/lab/v1/grants": {
+      "post": {
+        "operationId": "publish",
+        "security": [
+          {
+            "lab": [],
+            "csrf": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Delivery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "New or replayed receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 invalid, 403 session or CSRF, 404 unavailable, 409 conflicting delivery, 413 oversized, 415 unsupported format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        },
+        "description": "Same-origin, JSON, bounded Content-Length up to 16384 bytes. Replays return the original receipt without extending its lifetime."
+      }
+    },
+    "/lab/v1/grants/{grantId}": {
+      "parameters": [
+        {
+          "name": "grantId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "readGrant",
+        "security": [
+          {
+            "lab": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Scoped encrypted history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Delivery"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "400 invalid, 403 session or CSRF, 404 unavailable, 409 conflicting delivery, 413 oversized, 415 unsupported format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "withdraw",
+        "security": [
+          {
+            "lab": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Grant retired and payload cleared, including identical withdrawals"
+          },
+          "default": {
+            "description": "400 invalid, 403 session or CSRF, 404 unavailable, 409 conflicting delivery, 413 oversized, 415 unsupported format",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

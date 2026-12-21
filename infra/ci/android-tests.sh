@@ -38,31 +38,50 @@ function check_suite() {
 
 function stop_device() {
   if [[ -n "$pid" ]] && kill -0 "$pid" 2>/dev/null; then
-    adb -s "$serial" emu kill >/dev/null 2>&1 || kill "$pid" || true
+    timeout 20s adb -s "$serial" emu kill >/dev/null 2>&1 || kill "$pid" || true
+    # The console can accept the request without closing a stuck guest.
+    timeout 30s tail --pid="$pid" -f /dev/null || kill -9 "$pid" 2>/dev/null || true
     wait "$pid" || true
   fi
   pid=''
+}
+
+function wait_for_boot() {
+  local deadline=$((SECONDS + 300))
+  while ((SECONDS < deadline)); do
+    kill -0 "$pid" 2>/dev/null || return 1
+    # The guest can finish booting while adb still lists it as offline.
+    if [[ "$(timeout 10s adb -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" == 1 ]]; then
+      return 0
+    fi
+    sleep 2
+  done
+  return 1
 }
 
 function start_device() {
   device="$1"
   serial="emulator-$2"
   echo no | avdmanager create avd --name "$device" --package "$3" --device "$4"
-  emulator -avd "$device" -port "$2" -no-window -gpu software -no-snapshot -no-audio \
-    -no-boot-anim -no-metrics -accel on -cores 2 -memory 2048 > "$RUNNER_TEMP/$device.log" 2>&1 &
-  pid="$!"
-  timeout 3m adb -s "$serial" wait-for-device
-  local attempts
-  for ((attempts=0; attempts<150; attempts++)); do
-    if [[ "$(adb -s "$serial" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then
+  local attempt
+  # Retry only a failed startup, once. Installs and tests are never repeated.
+  for attempt in 1 2; do
+    echo "Starting $device (attempt $attempt)."
+    emulator -avd "$device" -port "$2" -no-window -gpu software -no-snapshot -no-audio \
+      -no-boot-anim -no-metrics -accel on -cores 2 -memory 2048 > "$RUNNER_TEMP/$device.log" 2>&1 &
+    pid="$!"
+    if wait_for_boot; then
       adb -s "$serial" shell svc power stayon true
       adb -s "$serial" shell input keyevent KEYCODE_WAKEUP
       adb -s "$serial" shell wm dismiss-keyguard
       return
     fi
-    sleep 2
+    echo "$device did not become ready. Device list and emulator log follow." >&2
+    timeout 10s adb devices >&2 || true
+    tail -n 40 "$RUNNER_TEMP/$device.log" >&2
+    stop_device
   done
-  echo "Emulator boot timed out for $device." >&2
+  echo "Emulator boot failed twice for $device." >&2
   exit 1
 }
 

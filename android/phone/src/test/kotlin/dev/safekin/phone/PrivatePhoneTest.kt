@@ -1,9 +1,13 @@
 package dev.safekin.phone
 
 import dev.safekin.domain.Access
+import dev.safekin.domain.HealthPort
 import dev.safekin.domain.LocalProfile
 import dev.safekin.domain.Metric
+import java.lang.reflect.Proxy
 import java.time.ZoneOffset
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -43,6 +47,18 @@ class PrivatePhoneTest {
     }
 
     @Test
+    fun playReleaseIgnoresOptionalReadsEvenWhenThePhoneSupportsThem() = runBlocking {
+        val port =
+            object : HealthPort by unused() {
+                override suspend fun access() =
+                    granted.copy(historySupported = true, history = true)
+            }
+        val access = ForegroundPort(port).access()
+        assertEquals(Access(true, setOf(Metric.STEPS)), access)
+        assertFalse(enabled.permitsBackground(access))
+    }
+
+    @Test
     fun savedFilePermissionExpiresAndCannotBeReusedOrMovedToAnEqualPreview() {
         val reviewed = listOf(1, 2)
         val request = PendingSave(reviewed, 1_000L)
@@ -54,4 +70,9 @@ class PrivatePhoneTest {
         assertNull(stale.take(listOf(1, 2), 1_001L))
         assertNull(stale.take(reviewed, 1_002L))
     }
+
+    private fun unused(): HealthPort = Proxy.newProxyInstance(
+        HealthPort::class.java.classLoader,
+        arrayOf(HealthPort::class.java)
+    ) { _, method, _ -> error("Unexpected ${method.name}") } as HealthPort
 }

@@ -37,6 +37,8 @@ export default defineConfig(({ command, mode }) => {
   const input: Record<string, string> = {};
   if (!staging) input.demo = "index.html";
   if (!demo) input.family = "family.html";
+  // Google Play links to this page. It ships only with the public static site.
+  if (demo) input.privacy = "privacy.html";
   return {
     plugins: [
       react(),

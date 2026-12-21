@@ -139,7 +139,7 @@ class ManualVisitTest {
         if (isOff().matches(appendix.fetchSemanticsNode())) tap("Include detailed appendix")
         tap("Build exact preview")
         find("Read page as text")
-        find("This build allows preview only.", true)
+        find("This version allows preview only.", true)
         ui.onNodeWithText("Save a copy").assertDoesNotExist()
         ui.onNodeWithText("Share a copy").assertDoesNotExist()
         assertLocalOnly()

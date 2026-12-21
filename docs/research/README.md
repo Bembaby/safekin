@@ -107,11 +107,11 @@ Open after this check:
 - [Synthetic staging](../verification/hosted-staging.md) is deployed. A successful sign-in does not verify the full contents or retention of provider logs, regional processing boundaries, backups or subprocessors. No real records may be processed there.
 - No physical device observation exists for any sharing step.
 
-The ledger now holds 96 rows: 46 Confirmed, 37 Qualified, 3 Corrected, 4 Unverified and 6 Proposal.
+The ledger now holds 99 rows: 48 Confirmed, 38 Qualified, 3 Corrected, 4 Unverified and 6 Proposal.
 
 ## How to read the evidence
 
-The [evidence ledger](evidence.csv) maps A01 to A44 to the 44 appendix entries in the supplied December 14 re-audit. S01 to S52 cover additional findings and proposals. S29 to S52 carry the date December 16, 2026. The line number for an additional finding identifies the closest related passage. The supplied copy contains 145 internal citation markers, with direct web links in only eight appendix rows. The ledger supplies independently located sources. It cannot reconstruct the original author's browsing history.
+The [evidence ledger](evidence.csv) maps A01 to A44 to the 44 appendix entries in the supplied December 14 re-audit. S01 to S55 cover additional findings and proposals. S29 to S52 carry the date December 16, 2026. S25 was corrected and S53 to S55 were added on December 21, 2026. The line number for an additional finding identifies the closest related passage. The supplied copy contains 145 internal citation markers, with direct web links in only eight appendix rows. The ledger supplies independently located sources. It cannot reconstruct the original author's browsing history.
 
 - **Confirmed** means the cited material supports the specific finding.
 - **Qualified** means the conclusion depends on a population, implementation, version or legal context.

@@ -11,7 +11,10 @@ for (const entry of files) {
   const path = join(entry.parentPath, entry.name);
   const name = relative(root, path).split(sep).join("/");
   if (entry.isDirectory() && name === "assets") continue;
-  assert(entry.isFile() && /^(index\.html|assets\/[\w-]+\.(css|js))$/.test(name), name);
+  assert(
+    entry.isFile() && /^(index\.html|privacy\.html|assets\/[\w-]+\.(css|js))$/.test(name),
+    name,
+  );
   const content = await readFile(path, "utf8");
   assert.doesNotMatch(
     content,
@@ -20,6 +23,10 @@ for (const entry of files) {
   assets.push(name);
 }
 assert(assets.includes("index.html") && assets.some((name) => name.endsWith(".js")));
+// Google Play and the phone app link to this page. It must work without scripts or requests.
+const policy = await readFile(join(root, "privacy.html"), "utf8");
+assert(policy.includes("<h1>Privacy policy</h1>"), "Missing public privacy policy");
+assert.doesNotMatch(policy, /<script|modulepreload|<style|\sstyle=/i);
 await copyFile(
   new URL("../../deploy/demo/vercel.json", import.meta.url),
   join(root, "vercel.json"),

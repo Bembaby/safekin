@@ -295,7 +295,7 @@ fun ReviewCopies(visit: Visit, model: VisitModel) {
             if (mayRelease) {
                 "Save one copy to this phone's Downloads or share an example. Each action needs confirmation."
             } else {
-                "Preview only. File handoff is restricted to the synthetic lab during development."
+                "Preview only. This version cannot save or share report files."
             }
         )
         return
@@ -321,7 +321,7 @@ fun ReviewCopies(visit: Visit, model: VisitModel) {
             }
         }
     } else {
-        Info("This build allows preview only. Show Visit Mode on your phone.")
+        Info("This version allows preview only. Show Visit Mode on your phone.")
     }
     consent?.let { kind ->
         val saving = kind == Release.SAVE

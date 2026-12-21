@@ -1,3 +1,5 @@
+import com.android.build.api.variant.ResValue
+
 plugins {
     alias(libs.plugins.app)
     alias(libs.plugins.compose)
@@ -93,6 +95,16 @@ androidComponents.beforeVariants {
 
 androidComponents.onVariants(androidComponents.selector().withName("pairedDebug")) {
     it.applicationId.set("dev.safekin.local.paircheck")
+}
+
+// The Play identity is permanent. Local test and pilot installs keep their own IDs.
+androidComponents.onVariants(androidComponents.selector().withName("deviceRelease")) {
+    it.applicationId.set("dev.safekin.app")
+    it.resValues.put(it.makeResValueKey("string", "app_name"), ResValue("SafeKin"))
+    it.outputs.forEach { output ->
+        output.versionCode.set(1)
+        output.versionName.set("1.0.0")
+    }
 }
 
 dependencies {

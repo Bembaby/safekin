@@ -1,0 +1,163 @@
+# SafeKin staging gateway routes. The container entrypoint renders this file with envsubst into
+# /etc/nginx/conf.d/safekin.conf. Only PORT, SAFEKIN_* and NGINX_LOCAL_RESOLVERS are substituted.
+#
+# One process is the single public entry on the Railway side:
+#   SAFEKIN_API_HOST    phones           /api/v1/ only
+#   SAFEKIN_EDGE_HOST   Vercel upstream  /dashboard/api/v1/ and the two /dashboard/oidc/ paths, and
+#                                        only with the edge secret that Vercel adds
+#   SAFEKIN_AUTH_HOST   browsers, phones and the API: the public Keycloak paths of the safekin realm
+# Everything else is answered with 404 here and never reaches a private service.
+
+# Private service names can move to a new address on every deployment, so they are resolved at
+# request time through the resolver of the container. The API and Keycloak listen on IPv4, so only
+# IPv4 addresses are used. An environment that offers IPv6 only is not supported by this layout.
+resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+resolver_timeout 3s;
+
+# 1 only when the request carries exactly one edge secret header with the expected value. Plain map
+# keys ignore case, so the value is matched as a case-sensitive expression. The settings check allows
+# only letters, digits, hyphens and underscores in the secret, none of which has a special meaning.
+map $http_x_safekin_edge $safekin_edge {
+    default 0;
+    "~^${SAFEKIN_EDGE_SECRET}$" 1;
+}
+
+# Answers that Nginx writes itself are never stored. An upstream answer keeps its own header.
+map $upstream_http_cache_control $safekin_no_store {
+    default "";
+    "" "no-store";
+}
+
+# Any other host name, and the platform probe.
+server {
+    listen ${PORT} default_server;
+    server_name _;
+    set $safekin_route "none";
+    add_header Cache-Control "no-store" always;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location / {
+        return 404;
+    }
+}
+
+server {
+    listen ${PORT};
+    server_name ${SAFEKIN_PUBLIC_HOSTS};
+    set $safekin_route "none";
+    set $safekin_api "${SAFEKIN_API_UPSTREAM}";
+    set $safekin_identity "${SAFEKIN_IDENTITY_UPSTREAM}";
+    add_header Cache-Control $safekin_no_store always;
+
+    # A path that a later hop could read differently never passes: encoded characters, parameters,
+    # backslashes, parent segments and empty segments. The query string is not examined.
+    if ($request_uri ~ "^[^?]*(%|;|\\\\|\.\.|//)") {
+        return 404;
+    }
+
+    # Every route is a case-sensitive expression and the first match wins. Prefix locations are not
+    # used: they ignore case on some systems and add a redirect for a missing final slash. The (?-i)
+    # prefix keeps the match case-sensitive on those systems too.
+
+    # Nothing is cached or rewritten. The private service receives the request path as sent.
+    proxy_http_version 1.1;
+    proxy_connect_timeout 5s;
+    proxy_send_timeout 30s;
+    proxy_read_timeout 30s;
+    proxy_redirect off;
+
+    # Request headers are an allow-list. This drops any X-SafeKin-Gateway, X-SafeKin-Edge,
+    # X-Forwarded-*, Forwarded and X-Real-IP header that a client or an earlier proxy sent.
+    proxy_pass_request_headers off;
+    proxy_set_header Connection "";
+    proxy_set_header Accept $http_accept;
+    proxy_set_header Authorization $http_authorization;
+    proxy_set_header Content-Type $content_type;
+    proxy_set_header Cookie $http_cookie;
+    proxy_set_header Origin $http_origin;
+
+    # Phone API. The canonical Host and the gateway secret are set here, never taken from the client.
+    location ~ "(?-i)^/api/v1/" {
+        if ($host != "${SAFEKIN_API_HOST}") {
+            return 404;
+        }
+        set $safekin_route "api";
+        include /etc/nginx/conf.d/safekin-api-headers.inc;
+        proxy_set_header Host "${SAFEKIN_API_HOST}";
+        proxy_pass http://$safekin_api;
+    }
+
+    # Dashboard updates: a long response that must reach the browser as it is written.
+    location ~ "(?-i)^/dashboard/api/v1/grants/[0-9A-Fa-f-]+/events$" {
+        if ($host != "${SAFEKIN_EDGE_HOST}") {
+            return 404;
+        }
+        if ($safekin_edge = 0) {
+            return 404;
+        }
+        set $safekin_route "events";
+        include /etc/nginx/conf.d/safekin-api-headers.inc;
+        proxy_set_header Host "${SAFEKIN_WEB_HOST}";
+        proxy_buffering off;
+        proxy_read_timeout 240s;
+        send_timeout 240s;
+        proxy_pass http://$safekin_api;
+    }
+
+    # Dashboard API through Vercel. The Host that the API checks is the public web host.
+    location ~ "(?-i)^/dashboard/api/v1/" {
+        if ($host != "${SAFEKIN_EDGE_HOST}") {
+            return 404;
+        }
+        if ($safekin_edge = 0) {
+            return 404;
+        }
+        set $safekin_route "dashboard";
+        include /etc/nginx/conf.d/safekin-api-headers.inc;
+        proxy_set_header Host "${SAFEKIN_WEB_HOST}";
+        proxy_pass http://$safekin_api;
+    }
+
+    # The two sign-in routes of the dashboard session.
+    location ~ "(?-i)^/dashboard/oidc/(authorization/keycloak|callback)$" {
+        if ($host != "${SAFEKIN_EDGE_HOST}") {
+            return 404;
+        }
+        if ($safekin_edge = 0) {
+            return 404;
+        }
+        set $safekin_route "signin";
+        include /etc/nginx/conf.d/safekin-api-headers.inc;
+        proxy_set_header Host "${SAFEKIN_WEB_HOST}";
+        proxy_pass http://$safekin_api;
+    }
+
+    # Public Keycloak paths of the one realm: protocol endpoints, discovery, the sign-in forms and
+    # their static files. The admin console, the master realm, metrics and health are not routed.
+    location ~ "(?-i)^/(realms/safekin/(protocol/openid-connect|login-actions)/|resources/)" {
+        if ($host != "${SAFEKIN_AUTH_HOST}") {
+            return 404;
+        }
+        set $safekin_route "identity";
+        include /etc/nginx/conf.d/safekin-identity-headers.inc;
+        proxy_pass http://$safekin_identity;
+    }
+
+    location ~ "(?-i)^/realms/safekin/\.well-known/openid-configuration$" {
+        if ($host != "${SAFEKIN_AUTH_HOST}") {
+            return 404;
+        }
+        set $safekin_route "identity";
+        include /etc/nginx/conf.d/safekin-identity-headers.inc;
+        proxy_pass http://$safekin_identity;
+    }
+
+    location / {
+        return 404;
+    }
+}

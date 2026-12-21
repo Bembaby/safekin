@@ -1,0 +1,14 @@
+{
+  "name": "safekin-railway-staging",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Types for the Railway Infrastructure as Code file of the synthetic staging trial.",
+  "scripts": {
+    "check": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "railway": "3.23.1",
+    "typescript": "5.9.3"
+  }
+}

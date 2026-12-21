@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a vulnerability or privacy issue privately
+    url: https://github.com/Bembaby/safekin/security/advisories/new
+    about: Send synthetic reproduction steps to the maintainer. Omit patient data and credentials.

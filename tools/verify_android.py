@@ -87,6 +87,26 @@ def xml(apk, resource=None, resource_id=None):
     return ET.fromstring(subprocess.check_output([str(reader), *command, str(apk)], timeout=90))
 
 
+# Plain HTTP reaches the loopback trial only. Compare the whole packaged file.
+SENDER_POLICY = """\
+E: network-security-config
+    E: base-config
+      A: cleartextTrafficPermitted=false
+    E: domain-config
+      A: cleartextTrafficPermitted=true
+        E: domain
+          A: includeSubdomains=false
+            T: 'localhost'
+        E: domain
+          A: includeSubdomains=false
+            T: '127.0.0.1'"""
+
+
+def require_sender_policy(tree):
+    lines = [re.sub(r" \(line=\d+\)$", "", line.rstrip()) for line in tree.splitlines()]
+    require("\n".join(lines).rstrip() == SENDER_POLICY, "Sender loopback scope")
+
+
 def exported_for(key, entry):
     expected = {
         entry: ("activity", None),
@@ -289,13 +309,12 @@ def verify(key, signed_pilot=None):
     require(bool(app.get(NS + "networkSecurityConfig")) == (key in senders),
             f"{key} network exception")
     if key in senders:
-        policy = xml(apk, "trial_traffic")
-        require(len(policy) == 2 and policy.find("base-config").get("cleartextTrafficPermitted") == "false",
-                "Sender default transport")
-        local = policy.find("domain-config")
-        domains = {node.text.strip() for node in local if node.tag == "domain" and
-                   node.get("includeSubdomains") == "false"}
-        require(len(local) == 2 and domains == {"localhost", "127.0.0.1"}, "Sender loopback scope")
+        # Older apkanalyzer releases drop element text. Use the pinned build tools instead.
+        tool = "aapt2.exe" if os.name == "nt" else "aapt2"
+        aapt = Path(os.environ["ANDROID_HOME"]) / "build-tools/37.0.0" / tool
+        tree = subprocess.check_output(
+            [str(aapt), "dump", "xmltree", "--file", "res/xml/trial_traffic.xml", str(apk)], timeout=90)
+        require_sender_policy(tree.decode("utf-8"))
     with zipfile.ZipFile(apk) as archive:
         require(("assets/visit.json" in archive.namelist()) == (key == "phone:lab"),
                 f"{key} bundled visit assets")

@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">SafeKin Lab</string>
+    <string name="mark_notice">Fictional times only. No alerts.</string>
+    <string name="setup_notice">Use Settings on the lab phone. Fictional times only.</string>
+</resources>

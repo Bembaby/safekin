@@ -1,0 +1,15 @@
+# Headers for Keycloak. The forwarding headers are written here from fixed values, so Keycloak can
+# trust them (proxy-headers=xforwarded) although no client value is passed.
+proxy_set_header Connection "";
+proxy_set_header Accept $http_accept;
+proxy_set_header Accept-Language $http_accept_language;
+proxy_set_header Authorization $http_authorization;
+proxy_set_header Content-Type $content_type;
+proxy_set_header Cookie $http_cookie;
+proxy_set_header Origin $http_origin;
+proxy_set_header User-Agent $http_user_agent;
+proxy_set_header Host "${SAFEKIN_AUTH_HOST}";
+proxy_set_header X-Forwarded-Host "${SAFEKIN_AUTH_HOST}";
+proxy_set_header X-Forwarded-Proto "https";
+proxy_set_header X-Forwarded-Port "443";
+proxy_set_header X-Forwarded-For $remote_addr;

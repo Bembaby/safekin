@@ -1,0 +1,27 @@
+# Build context for the images under deploy/. The context is the repository root.
+# Everything is left out first. Only the inputs of the three images are added back, so the Android
+# apps, the web client and its node_modules, documents, research files, local run state and logs
+# never reach a builder.
+*
+
+# API image: the backend Gradle build. The settings file also names the family client project, so
+# Gradle needs that one build file to configure. Its sources are not needed for the service jar.
+!backend/
+!tools/
+tools/*
+!tools/family-client/
+tools/family-client/*
+!tools/family-client/build.gradle.kts
+
+# Gateway and identity images: their own folders only.
+!deploy/
+deploy/railway/
+
+# Build output, caches and anything that could hold local state or secrets.
+**/build/
+**/.gradle/
+**/node_modules/
+**/.safekin/
+**/*.log
+**/.env
+**/.env.*

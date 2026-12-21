@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">SafeKin Private</string>
+    <string name="mark_notice">If enabled, a pulse confirms the watch save. Check the screen for delivery. No alerts.</string>
+    <string name="setup_notice">Start in phone Settings. Google services may relay encrypted marks outside Bluetooth range. No alerts.</string>
+</resources>

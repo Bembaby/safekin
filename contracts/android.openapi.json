@@ -1,0 +1,1808 @@
+{
+  "openapi": "3.1.2",
+  "info": {
+    "title": "SafeKin publisher synthetic trial",
+    "version": "1.0.0",
+    "description": "Only local generated accounts and fictional summaries. No sample bundles. For a proof use ES256 JWS with typ safekin-proof+jwt over ProofPayload, the exact origin, method, raw origin-relative target and unpadded base64url SHA-256 of the exact body. Sign If-Match as ifMatch on conditional writes. Nonces are credential-bound, valid once for 60 seconds. Requests are at most 262144 bytes."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "phone": []
+    }
+  ],
+  "paths": {
+    "/me": {
+      "get": {
+        "operationId": "whoAmI",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "whoAmI",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteAccount",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "deleteAccount",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erasure"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/challenge": {
+      "get": {
+        "operationId": "requestProof",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "requestProof",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Challenge"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "listDevices",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Devices"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "post": {
+        "operationId": "register",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "register",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Device"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "required": true
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Register"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/devices/{deviceId}": {
+      "delete": {
+        "operationId": "disableDevice",
+        "parameters": [
+          {
+            "name": "deviceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "disableDevice"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me/grants": {
+      "get": {
+        "operationId": "listOutgoing",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "listOutgoing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grants"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me/grants/{grantId}": {
+      "delete": {
+        "operationId": "revokeGrant",
+        "parameters": [
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "revokeGrant"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getOutgoing",
+        "parameters": [
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "getOutgoing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grant"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "required": true
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "narrow",
+        "parameters": [
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "narrow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grant"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "required": true
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Narrow"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/upload-policy": {
+      "delete": {
+        "operationId": "stopPublishing",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "stopPublishing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Erasure"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "get": {
+        "operationId": "currentPolicy",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "currentPolicy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Policy"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "required": true
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      },
+      "put": {
+        "operationId": "choosePolicy",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 96
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "choosePolicy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Policy"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "required": true
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyChange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/summary-batches": {
+      "post": {
+        "operationId": "sendRecords",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "sendRecords",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SummaryBatch"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/sample-batches": {
+      "post": {
+        "operationId": "rejectUnreviewedDetails",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "422": {
+            "$ref": "#/components/responses/Error"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "description": "Disabled for the summary-only trial."
+      }
+    },
+    "/me/invitations": {
+      "post": {
+        "operationId": "invite",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "invite",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            },
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 180
+                },
+                "required": true
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteRequest"
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listInvitations",
+        "parameters": [
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "listInvitations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitations"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me/invitations/{invitationId}": {
+      "delete": {
+        "operationId": "cancelInvitation",
+        "parameters": [
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "cancelInvitation"
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/me/grants/{grantId}/approve": {
+      "post": {
+        "operationId": "approve",
+        "parameters": [
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "approve",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Grant"
+                }
+              }
+            },
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 96
+                },
+                "required": true
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Confirm"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/grants/{grantId}/key-envelopes": {
+      "post": {
+        "operationId": "deliverKeys",
+        "parameters": [
+          {
+            "name": "grantId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Device-Proof",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2400
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "deliverKeys",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            }
+          },
+          "default": {
+            "$ref": "#/components/responses/Error"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnvelopeBatch"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "phone": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Issuer-pinned Keycloak mobile access token with safekin.publish and a five minute lifetime."
+      }
+    },
+    "schemas": {
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "requestId"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "status": {
+            "type": "integer",
+            "minimum": 400,
+            "maximum": 599
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
+      "PublicKey": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kty",
+          "crv",
+          "x",
+          "y"
+        ],
+        "properties": {
+          "kty": {
+            "type": "string",
+            "enum": [
+              "EC"
+            ]
+          },
+          "crv": {
+            "type": "string",
+            "enum": [
+              "P-256"
+            ]
+          },
+          "x": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "y": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        }
+      },
+      "Account": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "accountId",
+          "assuranceUntil"
+        ],
+        "properties": {
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assuranceUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "csrfToken": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 250
+          },
+          "sessionUntil": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Challenge": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nonce",
+          "audience",
+          "expiresAt"
+        ],
+        "properties": {
+          "nonce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "audience": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ProofPayload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "nonce",
+          "aud",
+          "method",
+          "target",
+          "digest",
+          "deviceId",
+          "iat"
+        ],
+        "properties": {
+          "nonce": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "aud": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "POST",
+              "GET",
+              "DELETE",
+              "PUT"
+            ]
+          },
+          "target": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1024
+          },
+          "digest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "iat": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9999999999
+          },
+          "ifMatch": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The exact If-Match header for a conditional write. Omit only when there is no If-Match header."
+          }
+        }
+      },
+      "Device": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deviceId",
+          "type",
+          "registeredAt"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "phone",
+              "browser"
+            ]
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Devices": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Device"
+        },
+        "maxItems": 32,
+        "minItems": 0
+      },
+      "Scope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "metric",
+          "kind",
+          "from",
+          "to"
+        ],
+        "properties": {
+          "metric": {
+            "type": "string",
+            "enum": [
+              "steps",
+              "sleep"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "summary"
+            ]
+          },
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "examples": [
+          {
+            "metric": "steps",
+            "kind": "summary",
+            "from": "2026-12-01",
+            "to": "2026-12-07"
+          }
+        ]
+      },
+      "Grant": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "grantId",
+          "ownerId",
+          "recipientId",
+          "generation",
+          "phoneId",
+          "phoneSigning",
+          "deviceId",
+          "proofKey",
+          "wrappingKey",
+          "scopes",
+          "zone",
+          "expiresAt",
+          "version",
+          "state",
+          "notice",
+          "oldestDay",
+          "latestDay"
+        ],
+        "properties": {
+          "grantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ownerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "recipientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "generation": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phoneId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phoneSigning": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proofKey": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "wrappingKey": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scope"
+            },
+            "maxItems": 2,
+            "minItems": 1
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[A-Za-z][A-Za-z0-9_+/-]{0,59}$"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "revoked",
+              "expired"
+            ]
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "family-trial-v1"
+            ]
+          },
+          "oldestDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "latestDay": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "Grants": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Grant"
+        },
+        "maxItems": 32,
+        "minItems": 0
+      },
+      "Erasure": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "disabledAt",
+          "liveDataRemoved"
+        ],
+        "properties": {
+          "disabledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "liveDataRemoved": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Register": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deviceId",
+          "proofKey",
+          "signingKey"
+        ],
+        "properties": {
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "proofKey": {
+            "$ref": "#/components/schemas/PublicKey"
+          },
+          "signingKey": {
+            "$ref": "#/components/schemas/PublicKey"
+          }
+        }
+      },
+      "Policy": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "generation",
+          "phoneId",
+          "zone",
+          "version",
+          "summaryDays",
+          "sampleDays",
+          "oldestDay",
+          "latestDay",
+          "metrics",
+          "summaryLimit",
+          "sampleLimit",
+          "notice"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "generation": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phoneId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[A-Za-z][A-Za-z0-9_+/-]{0,59}$"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "summaryDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90
+          },
+          "sampleDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 0
+          },
+          "oldestDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "latestDay": {
+            "type": "string",
+            "format": "date"
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "steps",
+                "sleep"
+              ]
+            },
+            "maxItems": 2,
+            "minItems": 0
+          },
+          "summaryLimit": {
+            "type": "integer",
+            "minimum": 90,
+            "maximum": 90
+          },
+          "sampleLimit": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 0
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "family-trial-v1"
+            ]
+          }
+        }
+      },
+      "PolicyChange": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "zone",
+          "summaryDays",
+          "sampleDays",
+          "priorDays",
+          "metrics",
+          "notice"
+        ],
+        "properties": {
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[A-Za-z][A-Za-z0-9_+/-]{0,59}$"
+          },
+          "summaryDays": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 90
+          },
+          "sampleDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 0
+          },
+          "priorDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 90
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "steps",
+                "sleep"
+              ]
+            },
+            "maxItems": 2,
+            "minItems": 1
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "family-trial-v1"
+            ]
+          }
+        }
+      },
+      "InviteRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scopes",
+          "expiresAt",
+          "notice",
+          "policyVersion"
+        ],
+        "properties": {
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scope"
+            },
+            "maxItems": 2,
+            "minItems": 1
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "family-trial-v1"
+            ]
+          },
+          "policyVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        }
+      },
+      "Invitation": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "invitationId",
+          "state",
+          "expiresAt"
+        ],
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "open",
+              "redeemed",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          }
+        }
+      },
+      "Invitations": {
+        "type": "array",
+        "items": {
+          "$ref": "#/components/schemas/Invitation"
+        },
+        "maxItems": 32,
+        "minItems": 0
+      },
+      "Confirm": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "version",
+          "recipientId",
+          "deviceId",
+          "pairingDigest",
+          "notice"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "recipientId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "pairingDigest": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 43,
+            "pattern": "^[A-Za-z0-9_-]{43}$"
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "family-trial-v1"
+            ]
+          }
+        }
+      },
+      "Narrow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scopes",
+          "expiresAt",
+          "notice"
+        ],
+        "properties": {
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Scope"
+            },
+            "maxItems": 2,
+            "minItems": 1
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notice": {
+            "type": "string",
+            "enum": [
+              "family-trial-v1"
+            ]
+          }
+        }
+      },
+      "Record": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recordId",
+          "metric",
+          "kind",
+          "day",
+          "zone",
+          "revision",
+          "operation",
+          "format",
+          "signature"
+        ],
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "steps",
+              "sleep"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "summary"
+            ]
+          },
+          "day": {
+            "type": "string",
+            "format": "date"
+          },
+          "zone": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "pattern": "^[A-Za-z][A-Za-z0-9_+/-]{0,59}$"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "upsert",
+              "delete"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "jose-v1"
+            ]
+          },
+          "ciphertext": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 12288
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 18000,
+            "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+          }
+        }
+      },
+      "Envelope": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "recordId",
+          "revision",
+          "wrappedKey",
+          "signature"
+        ],
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "wrappedKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3072
+          },
+          "signature": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 18000,
+            "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+          }
+        }
+      },
+      "SummaryBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deliveryId",
+          "phoneId",
+          "generation",
+          "policyVersion",
+          "entries"
+        ],
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phoneId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "generation": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policyVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "maxItems": 100,
+            "minItems": 1
+          }
+        }
+      },
+      "EnvelopeBatch": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deliveryId",
+          "phoneId",
+          "generation",
+          "policyVersion",
+          "grantVersion",
+          "deviceId",
+          "entries"
+        ],
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "phoneId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "generation": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policyVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "grantVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Envelope"
+            },
+            "maxItems": 100,
+            "minItems": 1
+          }
+        }
+      },
+      "Outcome": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "result"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "duplicate",
+              "stale"
+            ]
+          }
+        }
+      },
+      "Receipt": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "deliveryId",
+          "applied",
+          "duplicate",
+          "stale",
+          "outcomes",
+          "committedAt"
+        ],
+        "properties": {
+          "deliveryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applied": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "duplicate": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "stale": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Outcome"
+            },
+            "maxItems": 100,
+            "minItems": 1
+          },
+          "committedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "Concealed or rejected request. No submitted data included.",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            },
+            "example": {
+              "type": "urn:safekin:unavailable",
+              "title": "Not found",
+              "status": 404,
+              "code": "unavailable",
+              "requestId": "00000000-0000-4000-8000-000000000001"
+            }
+          }
+        }
+      }
+    }
+  }
+}

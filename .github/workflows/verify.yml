@@ -1,0 +1,151 @@
+name: SafeKin verification
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  source:
+    name: Source, contracts and secrets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Review newly introduced dependencies
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: never
+      - name: Verify review utilities
+        working-directory: ${{ runner.temp }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 \
+            -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check
+          tar -xzf gitleaks.tar.gz gitleaks
+          curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --retry 3 \
+            -o actionlint.tar.gz https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz
+          echo '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz' | sha256sum --check
+          tar -xzf actionlint.tar.gz actionlint
+      - name: Check workflows, links, wrappers and redacted secret matches
+        shell: bash
+        run: |
+          "$RUNNER_TEMP/actionlint" -color
+          python3 tools/verify_repository.py --gitleaks "$RUNNER_TEMP/gitleaks"
+          python3 -B -m unittest discover -s tools -p 'test_*.py'
+          bash -n infra/ci/android-tests.sh
+
+  family:
+    name: Spring, PostgreSQL and browser
+    runs-on: windows-2025
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          check-latest: true
+          cache-jdk: false
+          overwrite-settings: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          check-latest: true
+          package-manager-cache: false
+      - name: Verify the desktop and browser scenarios
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          try {
+              & .\infra\local\Verify-Family.ps1 -Reset -Build
+              python tools\verify_results.py backend web
+              if ($LASTEXITCODE) { throw 'Missing or failed JVM or browser tests.' }
+          } finally {
+              & .\SafeKin.ps1 -Stop
+          }
+      - name: Check the locked web dependency tree
+        working-directory: web
+        shell: powershell
+        run: npm.cmd audit --audit-level=high
+
+  mobile:
+    name: Android and Wear OS
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          check-latest: true
+          cache-jdk: false
+          overwrite-settings: false
+      - name: Install build platforms and test images
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install \
+            'platforms;android-37.2' 'build-tools;37.0.0' 'platform-tools' 'emulator' \
+            'system-images;android-36;google_apis;x86_64' 'system-images;android-36;android-wear-signed;x86_64'
+      - name: Verify boundaries, tests, coverage, lint and APKs
+        working-directory: android
+        shell: bash
+        run: |
+          bash ./gradlew --no-daemon --console=plain \
+            :spotlessCheck :verifyModuleBoundaries :core:link:testDebugUnitTest \
+            :core:domain:check :feature:reports:test :checkin-contract:test \
+            :phone:assembleLabDebug :phone:assembleDeviceDebug :wear:assembleDebug \
+            :phone:assembleDevicePilot :phone:lintDevicePilot :phone:test :core:security:assembleDebugAndroidTest \
+            :phone:assemblePairedDebug :phone:assemblePairedDebugAndroidTest :phone:lintPairedDebug \
+            :phone:assemblePairedPilot :phone:lintPairedPilot :wear:assemblePilot :wear:lintPilot :wear:testPilotUnitTest \
+            :test-writer:assembleDebug :publisher:assembleDebug :publisher:assembleHealth \
+            :phone:lintLabDebug :phone:lintDeviceDebug :wear:lintDebug :publisher:lintDebug :publisher:lintHealth :test-writer:lintDebug \
+            :phone:assembleLabDebugAndroidTest :phone:assembleDeviceDebugAndroidTest :wear:assembleDebugAndroidTest :publisher:assembleDebugAndroidTest \
+            :core:link:assembleDebugAndroidTest :core:database:assembleDebugAndroidTest :core:data:assembleDebugAndroidTest
+          # The sender tests cover one build type per invocation.
+          bash ./gradlew --no-daemon --console=plain -Psafekin.senderTests=health :publisher:assembleHealthAndroidTest
+      - name: Inspect packaged permissions and run device suites
+        shell: bash
+        env:
+          SAFEKIN_RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          python3 tools/verify_results.py android
+          python3 tools/verify_android.py
+          bash infra/ci/android-tests.sh
+
+  verification:
+    name: SafeKin checks
+    needs: [source, family, mobile]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions: {}
+    steps:
+      - name: Require every result
+        shell: bash
+        env:
+          SOURCE: ${{ needs.source.result }}
+          FAMILY: ${{ needs.family.result }}
+          MOBILE: ${{ needs.mobile.result }}
+        run: |
+          [[ "$SOURCE" == success && "$FAMILY" == success && "$MOBILE" == success ]]

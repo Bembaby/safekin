@@ -1,0 +1,10 @@
+node_modules
+coverage
+dist
+build
+test-results
+playwright-report
+package-lock.json
+src/generated.ts
+src/core/api/generated.ts
+trial/publisher.generated.ts

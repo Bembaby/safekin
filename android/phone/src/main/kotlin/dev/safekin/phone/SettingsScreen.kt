@@ -61,7 +61,7 @@ fun SettingsScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) 
                 if (EXAMPLE) {
                     "Exported files are separate copies."
                 } else {
-                    "You can preview a report here. Saving or sharing a file is disabled in this build."
+                    "You can preview a report here. Saving or sharing a file is not available in this version."
                 }
         )
         Info("Choose how long to keep each category. Shortening a period can remove older records.")

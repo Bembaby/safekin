@@ -229,6 +229,10 @@ private fun SafeKinScreens(model: VisitModel, state: PhoneState) {
                                     Info(
                                         if (BuildConfig.BUILD_TYPE == "pilot") {
                                             "Private phone test for US adults 18 and older. No family connection, diagnosis or emergency alerts."
+                                        } else if (!EXAMPLE &&
+                                            BuildConfig.BUILD_TYPE == "release"
+                                        ) {
+                                            "For adults 18 and older in the US. SafeKin is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It sends no alerts. Consult a healthcare professional for medical advice, diagnosis or treatment."
                                         } else {
                                             "For adults 18 and older in the US. This development build is for testing. No diagnosis, disease detection or emergency alerts."
                                         }

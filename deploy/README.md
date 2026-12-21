@@ -9,7 +9,7 @@ The [hosted exercise](../docs/verification/hosted-staging.md) went live on Decem
 | [Identity](identity/README.md) | Optimized Keycloak on a separate private PostgreSQL database served password and time-code sign-in. No self-registration. |
 | [Railway](railway/README.md) | Six services and three named volumes. The typed configuration matched the live plan after deployment. |
 | [Vercel dashboard](../web/vercel.json) | The dashboard build serves the family page and workers. Only the staging project has the edge secret. |
-| [Vercel walkthrough](demo/vercel.json) | Static-only build from the demo entry. No family client, proxy or environment variables. |
+| [Vercel walkthrough](demo/vercel.json) | Static-only build from the demo entry, plus the [privacy policy](../web/privacy.html) at `/privacy` that Google Play and the phone app link to. No family client, proxy or environment variables. |
 
 ### Rebuild the two frontends separately
 

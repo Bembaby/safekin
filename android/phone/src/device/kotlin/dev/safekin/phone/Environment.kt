@@ -1,6 +1,8 @@
 package dev.safekin.phone
 
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -14,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +27,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import dev.safekin.domain.Access
 import dev.safekin.domain.HealthPort
 import dev.safekin.domain.Metric
@@ -33,9 +37,14 @@ import java.time.Clock
 
 const val EXAMPLE = false
 
+// Pilot builds have their own build type. Only the Google Play package is a release.
+private const val PLAY = BuildConfig.BUILD_TYPE == "release"
+private const val POLICY_URL = "https://safekin-demo.vercel.app/privacy"
+
 fun environmentClock(): Clock = Clock.systemDefaultZone()
 
-fun environmentPort(context: Context): HealthPort = HealthConnectPort(context)
+fun environmentPort(context: Context): HealthPort =
+    HealthConnectPort(context).let { if (PLAY) ForegroundPort(it) else it }
 
 private val policy =
     listOf(
@@ -43,13 +52,19 @@ private val policy =
             "This private test is for adults in the United States. Use it only with the wearer's agreement. It organizes history for a visit. It cannot detect illness, recommend treatment or send alerts."
         } else if (BuildConfig.BUILD_TYPE == "pilot") {
             "SafeKin Private is a phone-only test for adults in the United States. Only use it with the phone owner's agreement. It organizes history for a visit. It cannot detect illness, recommend treatment or send alerts."
+        } else if (PLAY) {
+            "SafeKin is for adults 18 and older in the United States. It organizes history for a visit. SafeKin is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. It sends no alerts. Consult a healthcare professional for medical advice, diagnosis or treatment."
         } else {
             "SafeKin Local is a development build for adults in the United States. Use a test profile. It organizes history for a visit and provides no diagnosis, emergency detection or treatment recommendations."
         },
         "You can use a journal, cuff readings and reports without a Health Connect grant. Choose each category separately. SafeKin reads only the categories you enable and never writes to Health Connect.",
         "Choose steps for combined daily totals, sleep for recorded session and stage durations, or heart rate for timed samples. The records may include other apps and phone steps. A record does not establish wear time.",
-        "Optional extended history reads earlier dates. Optional background access allows an import while the app is closed. Turn these off in Settings. Remove Android permissions in Health Connect.",
-        "The encrypted database stays on this phone. No account or hosted transfer is used. You can show Visit Mode and preview a PDF or CSV. This build cannot save or share report files.",
+        if (PLAY) {
+            "SafeKin imports from Health Connect only while you use the app. The first import covers up to 29 earlier days and today. Stop a category in Settings. Remove Android permissions in Health Connect."
+        } else {
+            "Optional extended history reads earlier dates. Optional background access allows an import while the app is closed. Turn these off in Settings. Remove Android permissions in Health Connect."
+        },
+        "The encrypted database stays on this phone. No account or hosted transfer is used. You can show Visit Mode and preview a PDF or CSV. This version cannot save or share report files.",
         "Details start with 12 months of retention. Summaries, session headers and manual entries stay until deleted. Use Settings to shorten retention or erase the local profile. Revoking a permission alone keeps existing local data."
     ) + if (WATCH_ENABLED) {
         listOf(
@@ -75,10 +90,26 @@ class HealthPrivacyActivity : ComponentActivity() {
                     ) {
                         Text("Health data privacy", style = MaterialTheme.typography.headlineMedium)
                         policy.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                        if (PLAY) {
+                            // The browser opens this page. SafeKin has no internet permission.
+                            Text(
+                                "Read the full privacy policy at $POLICY_URL",
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            OutlinedButton(onClick = ::openPolicy) { Text("Open privacy policy") }
+                        }
                         Button(onClick = { finish() }) { Text("Close") }
                     }
                 }
             }
+        }
+    }
+
+    private fun openPolicy() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, POLICY_URL.toUri()))
+        } catch (_: ActivityNotFoundException) {
+            // The address stays readable above when no browser is installed.
         }
     }
 }

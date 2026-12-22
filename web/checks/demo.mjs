@@ -12,15 +12,16 @@ for (const entry of files) {
   const name = relative(root, path).split(sep).join("/");
   if (entry.isDirectory() && name === "assets") continue;
   assert(
-    entry.isFile() && /^(index\.html|privacy\.html|assets\/[\w-]+\.(css|js))$/.test(name),
+    entry.isFile() && /^(index\.html|privacy\.html|assets\/[\w-]+\.(css|js|woff2))$/.test(name),
     name,
   );
+  assets.push(name);
+  if (name.endsWith(".woff2")) continue;
   const content = await readFile(path, "utf8");
   assert.doesNotMatch(
     content,
     /\/dashboard\/|\/lab\/v1\/|\/api\/v1\/|\.up\.railway\.app|__Host-safekin/,
   );
-  assets.push(name);
 }
 assert(assets.includes("index.html") && assets.some((name) => name.endsWith(".js")));
 // Google Play and the phone app link to this page. It must work without scripts or requests.

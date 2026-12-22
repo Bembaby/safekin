@@ -1,14 +1,12 @@
-/* The day ledger: every selected day keeps its own column, with or without a total. */
+/* Every selected day keeps its own column, with or without a total. */
 .head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 4px 16px;
+  gap: 0.2rem 1rem;
 }
 .range {
-  font-size: 0.9375rem;
-  font-weight: 560;
   color: var(--soft);
   font-variant-numeric: tabular-nums;
 }
@@ -17,13 +15,9 @@
 .readout {
   display: flex;
   align-items: center;
-  min-height: 2.75rem;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: var(--sunk, color-mix(in srgb, var(--card) 40%, var(--bg)));
+  min-height: 2.6rem;
 }
 .hint {
-  font-size: 0.9375rem;
   color: var(--soft);
 }
 .announcement {
@@ -34,30 +28,17 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.reading {
+.reading,
+.readValue {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 2px 14px;
-  color: var(--ink);
-}
-.readDay {
-  font-size: 0.9375rem;
-  font-weight: 560;
-  color: var(--soft);
-}
-.readValue {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  font-weight: 560;
-  color: var(--ink);
+  gap: 0 0.5rem;
 }
 .readValue strong {
-  font-size: 1.375rem;
-  font-weight: 700;
+  font-size: 1.6rem;
   letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
 }
 .readValue svg {
   align-self: center;
@@ -65,16 +46,10 @@
 
 .plot {
   max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  border-radius: 10px;
+  overflow: auto hidden;
   overscroll-behavior-x: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--edge) transparent;
-}
-.plot:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 4px;
 }
 .plot svg {
   display: block;
@@ -82,133 +57,106 @@
   touch-action: pan-x pan-y;
 }
 .grid {
-  stroke: var(--line);
+  stroke: var(--rule);
   stroke-width: 1;
   shape-rendering: crispEdges;
 }
 .baseline {
-  stroke: var(--edge);
-  stroke-width: 1.5;
+  stroke: var(--ink);
+  stroke-width: 2;
 }
 .axis {
   fill: var(--soft);
-  font-size: 0.875rem;
+  font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
-}
-.weekday {
-  font-weight: 650;
 }
 .strong {
   fill: var(--ink);
   font-weight: 700;
 }
 .bar {
-  fill: var(--main);
+  fill: var(--pen);
 }
 .band {
-  fill: color-mix(in srgb, var(--warn) 9%, transparent);
+  fill: var(--tray);
 }
 .focus {
-  fill: color-mix(in srgb, var(--main) 12%, transparent);
-  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  fill: var(--lit);
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 20px;
-  margin: 0;
-  padding: 0;
+  gap: 0.3rem 1.4rem;
   list-style: none;
 }
 .legend li {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 0.9375rem;
+  gap: 0.5rem;
   color: var(--soft);
 }
 
 .details {
-  border-top: 1px solid var(--line);
-  padding-top: 8px;
+  border-top: 1px solid var(--rule);
 }
 .details summary {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  color: var(--main);
-  font-weight: 640;
-  transition: background-color 160ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.details summary::-webkit-details-marker {
-  display: none;
+  min-height: 3rem;
+  padding: 0.75rem 0;
+  color: var(--pen);
+  font-weight: 700;
 }
 .details summary:hover {
-  background: color-mix(in srgb, var(--main) 8%, var(--card));
-}
-.chevron {
-  margin-left: auto;
-  transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.details[open] .chevron {
-  transform: rotate(180deg);
+  color: var(--press);
+  text-decoration: underline;
 }
 .table {
   width: 100%;
-  margin-top: 4px;
   border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
 .table caption {
-  padding: 8px 10px 12px;
-  text-align: left;
-  font-size: 0.9375rem;
+  padding-bottom: 0.7rem;
   color: var(--soft);
+  text-align: left;
 }
 .table th,
 .table td {
-  padding: 11px 10px;
-  border-bottom: 1px solid var(--line);
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule);
   text-align: left;
 }
 .table thead th {
-  font-size: 0.9375rem;
-  font-weight: 650;
   color: var(--soft);
-  border-bottom-color: var(--edge);
+  font-weight: 600;
 }
 .table td,
 .table th:last-child {
+  padding-left: 1rem;
   text-align: right;
 }
 .table tbody th {
-  font-weight: 450;
-  color: var(--ink);
+  font-weight: 400;
 }
 .table td {
-  font-weight: 640;
-  color: var(--ink);
+  font-weight: 700;
 }
 .table td svg {
-  margin-right: 8px;
+  margin-right: 0.5rem;
 }
 .table tr:not([data-kind="total"]) td {
-  font-weight: 480;
+  font-weight: 400;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .focus,
-  .chevron,
-  .details summary {
-    transition: none;
+@media (prefers-reduced-motion: no-preference) {
+  .focus {
+    transition: transform 0.16s cubic-bezier(0.2, 0.7, 0.3, 1);
   }
 }
 @media (forced-colors: active) {
-  .bar {
+  .bar,
+  .axis,
+  .strong {
     fill: CanvasText;
   }
   .grid {
@@ -217,18 +165,11 @@
   .baseline {
     stroke: CanvasText;
   }
-  .axis,
-  .strong {
-    fill: CanvasText;
-  }
   .band {
     fill: transparent;
   }
   .focus {
     fill: Highlight;
     opacity: 0.35;
-  }
-  .readout {
-    border: 1px solid CanvasText;
   }
 }

@@ -19,9 +19,10 @@
     "verify": "npm run format:check && npm run lint && npm run boundaries && npm run contracts:check && npm run coverage && npm run build"
   },
   "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-mono": "5.3.1",
+    "@fontsource-variable/radio-canada": "5.3.1",
     "eventsource-parser": "4.1.3",
     "jose": "6.3.1",
-    "lucide-react": "1.91.0",
     "qrcode.react": "4.2.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

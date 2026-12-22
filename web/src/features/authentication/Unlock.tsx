@@ -1,5 +1,4 @@
 import { useRef, useState, type FormEvent } from "react";
-import { Fingerprint, LockKeyhole } from "lucide-react";
 import s from "../../shared/ui/Family.module.css";
 
 type Props = { known: boolean; unlock: (value: string) => Promise<void>; recover: () => void };
@@ -31,10 +30,6 @@ export function Unlock({ known, unlock, recover }: Props) {
   }
   return (
     <section className={s.lockBox}>
-      <div className={s.bigIcon}>
-        <Fingerprint size={36} aria-hidden />
-      </div>
-      <p className={s.kicker}>Private on this browser</p>
       <h1>{known ? "Unlock family view" : "Protect this browser"}</h1>
       <p>
         {known
@@ -78,11 +73,10 @@ export function Unlock({ known, unlock, recover }: Props) {
           </p>
         )}
         <button className={s.primary} disabled={busy}>
-          <LockKeyhole size={18} aria-hidden />
           {busy ? "Unlocking…" : known ? "Unlock browser" : "Create unlock phrase"}
         </button>
       </form>
-      <p className={s.small}>
+      <p>
         Use a new fictional phrase. Losing it requires a new browser pairing. Your test sign-in
         password is separate.
       </p>

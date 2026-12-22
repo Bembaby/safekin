@@ -1,22 +1,21 @@
 // Both entry points use this artwork. Keep it independent of sessions, storage and app CSS.
-export function WindowMark({ className = "mark" }: { className?: string }) {
+/** Five weeks on one page: four earlier rows, one with a missing day, and this week marked. */
+export function SheetMark({ className = "mark" }: { className?: string }) {
   return (
     <svg
       className={className}
       aria-hidden="true"
       focusable="false"
-      width="42"
-      height="42"
-      viewBox="0 0 42 42"
-      fill="none"
+      width="40"
+      height="40"
+      viewBox="0 0 40 40"
     >
+      <rect width="40" height="40" rx="8" fill="#1c3fa8" />
       <path
-        d="M11 33.5V20a10 10 0 0 1 20 0v13.5M6.5 33.5h29"
-        stroke="currentColor"
-        strokeWidth="2.6"
-        strokeLinecap="round"
+        d="M9 8h22v3.2H9zM9 13.2h12v3.2H9zM25 13.2h6v3.2h-6zM9 18.4h22v3.2H9zM9 23.6h22v3.2H9z"
+        fill="#fff"
       />
-      <circle cx="21" cy="26.5" r="4.75" fill="#f2a774" />
+      <path d="M9 28.8h22V32H9z" fill="#ffe34d" />
     </svg>
   );
 }
@@ -26,6 +25,6 @@ export function syncThemeColor(theme: string) {
   for (const tag of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
     const dark =
       theme === "Dark" || (theme === "System" && tag.getAttribute("media")?.includes("dark"));
-    tag.content = dark ? "#0c1214" : "#0d3537";
+    tag.content = dark ? "#20242c" : "#ffe34d";
   }
 }

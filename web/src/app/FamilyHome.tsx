@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Routes, Route, Navigate, useNavigate, useLocation } from "react-router";
-import { CircleAlert, KeyRound, UsersRound } from "lucide-react";
 import { Access } from "../features/access/Access";
 import { Unlock } from "../features/authentication/Unlock";
 import type { ClosedView } from "../core/session/view";
@@ -137,10 +136,7 @@ function Workspace({ keys, device }: { keys: Vault; device: PublicDevice }) {
     if (!current?.paired || current.grant.state !== "active")
       return (
         <section className={`${p.panel} ${p.empty}`}>
-          <span className={p.tile} data-tone="quiet">
-            <UsersRound aria-hidden size={26} />
-          </span>
-          <h2 className={p.title}>Choose one family member</h2>
+          <h2>Choose one family member</h2>
           <p>Choose an approved connection to see daily summaries.</p>
           <div className={p.actions}>
             <button className={s.primary} onClick={() => nav("/family")}>
@@ -171,7 +167,6 @@ function Workspace({ keys, device }: { keys: Vault; device: PublicDevice }) {
     <>
       {problem && (
         <div className={p.notice} data-tone="error" role="alert">
-          <CircleAlert aria-hidden size={20} />
           <span className={p.body}>
             {problem} <RequestReference value={reference} />
           </span>
@@ -195,13 +190,12 @@ function Workspace({ keys, device }: { keys: Vault; device: PublicDevice }) {
                 back={() => review(undefined)}
               />
             ) : (
-              <div className={`${p.split} ${p.surface}`}>
+              <div className={p.split}>
                 {members ? (
                   <People members={members} select={choose} />
                 ) : (
                   <section className={p.panel}>
                     <p role="status" className={p.loading}>
-                      <UsersRound aria-hidden size={20} />
                       Checking connections…
                     </p>
                     <div className={p.placeholder} aria-hidden="true">
@@ -275,7 +269,6 @@ export function FamilyHome() {
             element={
               unavailable ? (
                 <p role="alert" className={p.notice} data-tone="error">
-                  <CircleAlert aria-hidden size={20} />
                   <span className={p.body}>
                     This browser cannot protect pairing keys. Use a browser with local storage
                     available.
@@ -291,7 +284,6 @@ export function FamilyHome() {
                 />
               ) : (
                 <p role="status" className={p.loading}>
-                  <KeyRound aria-hidden size={20} />
                   Checking local keys…
                 </p>
               )

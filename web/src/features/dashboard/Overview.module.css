@@ -1,364 +1,137 @@
-.overview {
-  container-type: inline-size;
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-}
-.daily {
-  display: grid;
-  gap: 20px;
-  min-width: 0;
-}
+.overview,
 .summary {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 20px;
-  align-items: stretch;
-}
-
-/* The latest readable value always travels with its own date. */
-.latest {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  display: grid;
-  align-content: space-between;
-  gap: 20px;
+  gap: 2.5rem;
+  align-items: start;
   min-width: 0;
-  padding: 24px 28px 26px;
-  border: 1px solid transparent;
-  border-radius: 16px;
-  background: var(--deep, #075f58);
-  color: #fff;
 }
-.window {
-  position: absolute;
-  z-index: -1;
-  right: 4%;
-  bottom: -6px;
-  width: min(43%, 180px);
-  max-height: 84%;
-  opacity: 0.36;
-  pointer-events: none;
-}
-.latestTitle {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: inherit;
-  font-size: 1.125rem;
-  font-weight: 650;
-  letter-spacing: -0.006em;
-  color: #d6f6ec;
-}
-.reading {
+.latest {
   display: grid;
-  gap: 10px;
+  gap: 0.5rem;
 }
 .figure {
-  font-size: 3.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  font-size: min(4rem, 17cqi);
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  line-height: 1;
   letter-spacing: -0.035em;
-  line-height: 1.05;
-  color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 .figure span {
   font-size: 1.125rem;
-  font-weight: 520;
+  font-weight: 400;
   letter-spacing: 0;
-  color: #d6f6ec;
-}
-.on {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 1.125rem;
-  font-weight: 620;
-  color: #fff;
 }
 .none {
-  font-size: 1.75rem;
-  font-weight: 680;
-  letter-spacing: -0.02em;
+  font-size: 1.6rem;
+  font-weight: 700;
   line-height: 1.2;
-  color: #fff;
 }
+.on,
 .note {
-  padding-top: 14px;
-  border-top: 1px solid rgb(255 255 255 / 0.24);
-  font-size: 1rem;
-  color: #d6f6ec;
-}
-.latest[data-quiet] {
-  align-content: start;
-  border-color: var(--line);
-  background: var(--card);
-  color: var(--ink);
-}
-.latest[data-quiet] .latestTitle {
-  color: var(--ink);
-}
-.latest[data-quiet] .latestTitle svg {
-  color: var(--main);
-}
-.latest[data-quiet] .figure,
-.latest[data-quiet] .on,
-.latest[data-quiet] .none {
-  color: var(--ink);
-}
-.latest[data-quiet] .figure {
-  font-size: 2.5rem;
-}
-.latest[data-quiet] .figure span,
-.latest[data-quiet] .note {
   color: var(--soft);
-}
-.latest[data-quiet] .on svg {
-  color: var(--main);
-}
-.latest[data-quiet] .note {
-  border-top-color: var(--line);
 }
 
 .coverage {
-  gap: 14px;
+  gap: 0.6rem;
 }
-.coverHead {
-  display: grid;
-  gap: 2px;
-}
+/* One square for each selected day, filled in when it has a total. */
 .days {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 2.4rem));
   gap: 3px;
-  margin-top: 14px;
 }
 .days span {
-  flex: 1;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--main);
-}
-.days [data-recorded="false"] {
-  background: repeating-linear-gradient(120deg, var(--warn) 0 1px, var(--pale) 1px 5px);
-}
-.coverFigure {
-  font-family: inherit;
-  font-size: 2rem;
-  font-weight: 700;
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  border: 1px solid var(--edge);
+  color: var(--soft);
+  font-size: 0.89rem;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.03em;
-  line-height: 1.1;
+}
+.days span[data-recorded="true"] {
+  border-color: var(--pen);
+  background: var(--pen);
+  color: var(--onpen);
+  font-weight: 700;
 }
 .breakdown {
   display: grid;
-  gap: 8px;
-  margin: 2px 0 0;
-  padding: 14px 0 0;
-  border-top: 1px solid var(--line);
+  gap: 0.25rem;
   list-style: none;
 }
 .breakdown li {
   display: flex;
+  gap: 0.5rem;
   align-items: center;
-  gap: 10px;
-  font-size: 1rem;
-  color: var(--ink);
 }
 
-/* Three distinct times, in the order the data travels: phone, host, this browser. */
 .freshness {
-  gap: 24px;
+  padding-top: 1.75rem;
+  border-top: 1px solid var(--rule);
 }
 .feed {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px 16px;
+  justify-content: space-between;
+  gap: 0.8rem 2rem;
 }
 .feedText {
-  display: grid;
-  gap: 2px;
-  flex: 1 1 16rem;
-  min-width: 0;
-}
-.feed button {
-  flex: none;
-}
-.path {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-.stop {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: 4px;
-  min-width: 0;
-}
-.stop dt {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  color: var(--soft);
-}
-.node {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--card);
-  color: var(--main);
-}
-.stop:not(:last-child)::before {
-  content: "";
-  position: absolute;
-  top: 18px;
-  left: 44px;
-  right: -8px;
-  height: 1px;
-  background: var(--line);
+  flex: 1 1 14rem;
 }
 .when {
-  font-size: 1.0625rem;
-  font-weight: 650;
-  color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.why {
-  font-size: 0.9375rem;
-  line-height: 1.5;
+.freshness .why {
   color: var(--soft);
+  font-weight: 400;
 }
 
-/* Loading keeps the frame of the page without showing any data. */
 .pending {
-  container-type: inline-size;
   display: grid;
-  gap: 16px;
-}
-.pendingText {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 560;
+  gap: 1rem;
   color: var(--soft);
 }
 .pendingShape {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: 1rem;
 }
 .pendingShape span {
-  height: 184px;
-}
-.pendingShape span:last-child {
-  grid-column: 1 / -1;
-  height: 320px;
-}
-.pendingShape[data-history] span:last-child {
-  grid-row: 1;
+  height: 7rem;
 }
 
-/* Keep the value and coverage next to the matching chart. Opening a long table
-   should never stretch the reading across all of its rows. */
-@container (min-width: 50rem) {
+@container page (min-width: 34rem) {
+  .history {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container page (min-width: 56rem) {
   .daily {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.82fr);
+    display: grid;
+    grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+    gap: 3.5rem;
     align-items: start;
   }
-  .daily .summary {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .daily:not(:has(details[open])) .summary {
-    align-self: stretch;
-  }
-  .daily .latest {
-    min-height: 218px;
-    gap: 28px;
-  }
-  .daily .coverage {
-    align-content: space-between;
+  .freshness .path > div {
+    grid-template-columns: 13rem 17rem minmax(0, 1fr);
   }
 }
-@container (max-width: 44rem) {
-  .summary,
-  .pendingShape {
-    grid-template-columns: minmax(0, 1fr);
+@container page (max-width: 55.99rem) {
+  .daily {
+    display: grid;
+    gap: 2.5rem;
   }
-  .pendingShape span {
-    height: 140px;
-  }
-  .latest {
-    padding: 20px 20px 22px;
-  }
-  .latest::after {
-    right: 12px;
-    bottom: -112px;
-    width: 128px;
-    height: 200px;
-    border-radius: 64px 64px 0 0;
-  }
-  .figure {
-    font-size: 2.75rem;
-  }
-}
-@container (max-width: 40rem) {
-  .path {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
-  .stop {
-    padding-left: 50px;
-  }
-  .node {
-    position: absolute;
-    top: 0;
-    left: 0;
-  }
-  .stop dt {
-    display: block;
-    padding-top: 7px;
-  }
-  .stop:not(:last-child)::before {
-    top: 42px;
-    bottom: -14px;
-    left: 17.5px;
-    right: auto;
-    width: 1px;
-    height: auto;
-  }
-}
-@container (max-width: 26rem) {
-  .figure {
-    font-size: 2.375rem;
+  .freshness .why {
+    grid-column: -2 / -1;
   }
 }
 @media (forced-colors: active) {
-  .latest {
-    border-color: CanvasText;
-  }
-  .latest,
-  .latest .latestTitle,
-  .latest .figure,
-  .latest .figure span,
-  .latest .on,
-  .latest .none,
-  .latest .note {
-    color: CanvasText;
-  }
-  .window,
   .days {
     display: none;
-  }
-  .stop:not(:last-child)::before {
-    background: CanvasText;
   }
 }

@@ -1,13 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import {
-  ChartNoAxesColumn,
-  House,
-  LockKeyhole,
-  LogOut,
-  ShieldCheck,
-  UserRoundCog,
-  UsersRound,
-} from "lucide-react";
 import { NavLink, useLocation } from "react-router";
 import { Brand, Footnote } from "../shared/ui/Brand";
 import { syncThemeColor } from "../shared/ui/Identity";
@@ -15,11 +6,11 @@ import { shortId } from "../shared/ui/format";
 import { useSession } from "./session";
 import s from "../shared/ui/Family.module.css";
 const pages = [
-  ["overview", "Overview", House],
-  ["history", "History", ChartNoAxesColumn],
-  ["family", "Family", UsersRound],
-  ["access", "Access", ShieldCheck],
-  ["account", "Account", UserRoundCog],
+  ["overview", "Overview"],
+  ["history", "History"],
+  ["family", "Family"],
+  ["access", "Access"],
+  ["account", "Account"],
 ] as const;
 const themes = ["System", "Light", "Dark"];
 
@@ -65,7 +56,7 @@ export function Shell({
   }, [location.pathname]);
   const title = pages.find(([page]) => "/" + page === location.pathname)?.[1];
   return (
-    <div className={s.layout} data-scheme={theme}>
+    <div className={s.layout}>
       <a
         className={s.skip}
         href="#main"
@@ -76,68 +67,65 @@ export function Shell({
       >
         Skip to main content
       </a>
-      <aside className={s.sidebar}>
-        <Brand area="Family view" />
-        <nav aria-label="Family navigation">
-          {pages
-            .filter(([page]) => !locked || ["family", "account"].includes(page))
-            .map(([path, label, Icon]) => (
-              <NavLink
-                key={path}
-                to={"/" + path}
-                className={({ isActive }) => (isActive ? s.selected : undefined)}
-              >
-                <Icon size={21} aria-hidden />
-                {label}
-              </NavLink>
-            ))}
-        </nav>
-        <div className={s.sideEnd}>
-          <label>
-            Theme
-            <select
-              value={theme}
-              onChange={(e) => {
-                choose(e.target.value);
-                try {
-                  localStorage.setItem("sk.theme", e.target.value);
-                } catch {
-                  /* Display setting is optional. */
-                }
-              }}
-            >
-              <option>System</option>
-              <option>Light</option>
-              <option>Dark</option>
-            </select>
-          </label>
-          <p>
+      <header>
+        <div className={s.strip}>
+          <strong>Synthetic trial</strong>
+          <span>
             Test account <strong>{shortId(user.accountId)}</strong>
-          </p>
+          </span>
         </div>
-      </aside>
-      <div className={s.content}>
-        <header className={s.topbar}>
-          <span className={s.trial}>Synthetic trial</span>
+        <div className={s.bar}>
+          <Brand area="Family view" />
+          <nav aria-label="Family navigation">
+            {pages
+              .filter(([page]) => !locked || ["family", "account"].includes(page))
+              .map(([path, label]) => (
+                <NavLink
+                  key={path}
+                  to={"/" + path}
+                  className={({ isActive }) => (isActive ? s.selected : undefined)}
+                >
+                  {label}
+                </NavLink>
+              ))}
+          </nav>
           <div className={s.actions}>
             {!locked && (
               <button className={s.linkButton} onClick={lock}>
-                <LockKeyhole size={17} aria-hidden />
                 Lock
               </button>
             )}
             <button className={s.secondary} onClick={() => end(true)}>
-              <LogOut aria-hidden size={17} />
               Sign out
             </button>
           </div>
-        </header>
-        <main ref={main} id="main" tabIndex={-1} className={s.main}>
-          {(!locked || location.pathname === "/account") && <h1>{title}</h1>}
-          {children}
-        </main>
+        </div>
+      </header>
+      <main ref={main} id="main" tabIndex={-1} className={s.main}>
+        {(!locked || location.pathname === "/account") && <h1>{title}</h1>}
+        {children}
+      </main>
+      <footer className={s.foot}>
         <Footnote />
-      </div>
+        <label>
+          Theme
+          <select
+            value={theme}
+            onChange={(e) => {
+              choose(e.target.value);
+              try {
+                localStorage.setItem("sk.theme", e.target.value);
+              } catch {
+                /* Display setting is optional. */
+              }
+            }}
+          >
+            {themes.map((item) => (
+              <option key={item}>{item}</option>
+            ))}
+          </select>
+        </label>
+      </footer>
     </div>
   );
 }

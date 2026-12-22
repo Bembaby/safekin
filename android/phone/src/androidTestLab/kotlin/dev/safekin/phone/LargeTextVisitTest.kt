@@ -64,7 +64,7 @@ class LargeTextVisitTest {
         openWithLargeText()
         checkLabel("Your overview")
         checkLabel("3,800 steps")
-        checkLabel("No total · Dec 4")
+        checkLabel("No total on Dec 4")
         press("Navigate · Home", true)
         press("History")
         find("History")

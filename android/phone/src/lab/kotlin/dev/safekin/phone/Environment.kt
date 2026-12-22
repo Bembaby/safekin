@@ -2,6 +2,7 @@ package dev.safekin.phone
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import dev.safekin.designsystem.Info
 import dev.safekin.domain.Access
 import dev.safekin.domain.DeltaPage
 import dev.safekin.domain.ExamplePort

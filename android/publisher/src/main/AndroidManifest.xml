@@ -7,11 +7,11 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:dataExtractionRules="@xml/extraction_rules"
-        android:icon="@drawable/safekin"
+        android:icon="@mipmap/safekin"
         android:label="SafeKin Sender"
         android:networkSecurityConfig="@xml/trial_traffic"
         android:usesCleartextTraffic="false"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.SafeKin">
         <activity
             android:name=".MainActivity"
             android:exported="true"

@@ -56,6 +56,7 @@ androidComponents.beforeVariants(androidComponents.selector().withBuildType("pil
 dependencies {
     implementation(project(":checkin-contract"))
     implementation(project(":core:link"))
+    implementation(project(":core:designsystem"))
     implementation(libs.hilt)
     implementation(libs.services)
     implementation(libs.work)

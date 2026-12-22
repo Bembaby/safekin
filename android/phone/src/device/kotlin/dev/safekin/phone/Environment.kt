@@ -7,6 +7,8 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,11 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +26,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import dev.safekin.designsystem.Action
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.OptionSwitch
+import dev.safekin.designsystem.SafeKinTheme
+import dev.safekin.designsystem.Secondary
+import dev.safekin.designsystem.Section
+import dev.safekin.designsystem.Title
 import dev.safekin.domain.Access
 import dev.safekin.domain.HealthPort
 import dev.safekin.domain.Metric
@@ -79,26 +84,24 @@ private val policy =
 class HealthPrivacyActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContent {
-            MaterialTheme {
+            SafeKinTheme(isSystemInDarkTheme()) {
                 Surface(Modifier.fillMaxSize()) {
                     Column(
                         Modifier.safeDrawingPadding()
                             .verticalScroll(rememberScrollState())
                             .padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        Text("Health data privacy", style = MaterialTheme.typography.headlineMedium)
-                        policy.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
+                        Title("Health data privacy", true)
+                        policy.forEach { Info(it) }
                         if (PLAY) {
                             // The browser opens this page. SafeKin has no internet permission.
-                            Text(
-                                "Read the full privacy policy at $POLICY_URL",
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            OutlinedButton(onClick = ::openPolicy) { Text("Open privacy policy") }
+                            Info("Read the full privacy policy at $POLICY_URL")
+                            Secondary("Open privacy policy", onClick = ::openPolicy)
                         }
-                        Button(onClick = { finish() }) { Text("Close") }
+                        Action("Close") { finish() }
                     }
                 }
             }
@@ -163,8 +166,7 @@ fun PermissionChoices(state: PhoneState, model: VisitModel) {
             }
             closeRequest()
         }
-    Panel {
-        Title("Health Connect")
+    Section("Health Connect") {
         if (!access.available) {
             Info(
                 "Health Connect is unavailable. Check Android Settings for an update. You can still use manual entries and saved history."

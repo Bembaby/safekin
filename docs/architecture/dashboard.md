@@ -49,7 +49,7 @@ Use specific states such as “Partial coverage”, “No recorded data”, “W
 
 Build a static React application with Vite, strict TypeScript and [React Router in Declarative Mode](https://reactrouter.com/start/modes). Spring MVC handles the same-origin session and API. A separate frontend server and server rendering add deployment and plaintext handling risks without a requirement for either. Keep route names generic. Do not put a selected person, view filters, identifiers, values or invitation codes into navigation URLs, page titles or browser history state.
 
-The local viewer uses CSS Modules, shared design tokens, native controls and Lucide React icons with accessible action names. Its [daily chart](../../web/src/shared/charts/Daily.tsx) uses SVG and an equivalent HTML table. A zero has a ring. Each kind of gap has a different symbol and text. Arrow keys, Home, End or a deliberate tap inspect a day. Pointer movement alone never announces a reading. A correction or withdrawal clears the old announcement. Locking or losing access removes both the chart and the table. Keep a single web lockfile.
+The local viewer uses CSS Modules, [shared design tokens](ui-and-accessibility.md#visual-language), native controls and written labels in place of icons. Its [daily chart](../../web/src/shared/charts/Daily.tsx) uses SVG and an equivalent HTML table. A zero has a ring. Each kind of gap has a different symbol and text. Arrow keys, Home, End or a deliberate tap inspect a day. Pointer movement alone never announces a reading. A correction or withdrawal clears the old announcement. Locking or losing access removes both the chart and the table. Keep a single web lockfile.
 
 | Location under `web/src/` | Responsibility |
 | --- | --- |

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,9 +31,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.core.graphics.createBitmap
 import dev.safekin.database.StaleSelection
+import dev.safekin.designsystem.Action
+import dev.safekin.designsystem.Code
+import dev.safekin.designsystem.Detail
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.OptionSwitch
+import dev.safekin.designsystem.Panel
+import dev.safekin.designsystem.Secondary
+import dev.safekin.designsystem.Section
+import dev.safekin.designsystem.Title
 import dev.safekin.domain.Visit
 import dev.safekin.reports.Dataset
 import dev.safekin.reports.NeedsAppendix
@@ -213,7 +220,8 @@ fun ReviewCopies(visit: Visit, model: VisitModel) {
     }
     if (!ready) {
         val selection = visit.selection
-        Info("${selection.period.first} to ${selection.period.last} · ${visit.zone.id}")
+        Info("${selection.period.first.pretty()} to ${selection.period.last.pretty()}")
+        Detail("Dates use ${visit.zone.id}.")
         if (datasets.isNotEmpty()) {
             Option("Format", Choice.entries, choice, { it.name }) { choice = it }
         }
@@ -302,7 +310,7 @@ fun ReviewCopies(visit: Visit, model: VisitModel) {
     }
 
     val file = review.file ?: return
-    Info("${file.name} · ${file.size} bytes")
+    Info("${file.name}, ${file.size} bytes")
     if (choice == Choice.PDF) {
         Pages(context, file) { visible = it }
     } else {
@@ -432,16 +440,14 @@ private fun CsvRows(file: PreparedFile, dataset: Dataset, seen: () -> Unit) {
     var index by remember(file) { mutableIntStateOf(1) }
     LaunchedEffect(file) { seen() }
     val last = minOf(index + 2, file.rowCount)
-    Info("Rows $index to $last of ${file.rowCount} · UTF-8 · schema 1")
-    Info(dataset.description)
-    Panel {
-        Title("Fields in file order")
-        Text(file.text(0), fontFamily = FontFamily.Monospace)
+    Info("Rows $index to $last of ${file.rowCount}")
+    Detail("UTF-8, schema 1. ${dataset.description}")
+    Section("Fields in file order") {
+        Code(file.text(0))
     }
     for (row in index..last) {
-        Panel {
-            Title("Row $row")
-            Text(file.text(row), fontFamily = FontFamily.Monospace)
+        Section("Row $row") {
+            Code(file.text(row))
         }
     }
     if (index > 1) Secondary("Previous rows") { index -= 3 }

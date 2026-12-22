@@ -30,15 +30,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import dagger.hilt.android.AndroidEntryPoint
+import dev.safekin.designsystem.Code
+import dev.safekin.designsystem.DarkPalette
+import dev.safekin.designsystem.SafeKinMono
+import dev.safekin.designsystem.SafeKinSans
 import dev.safekin.link.Destination
 import kotlinx.coroutines.launch
 
@@ -65,18 +72,45 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val mint = Color(0xffa1eed5)
-private val teal = Color(0xff19433f)
+// The watch is always dark. The highlighter marks the one thing to press.
+private val ink = DarkPalette
+private val slate = Color(0xff333945)
+
+@Composable
+private fun Words(
+    text: String,
+    modifier: Modifier = Modifier,
+    color: Color = Color.White,
+    size: Int = 15,
+    weight: FontWeight = FontWeight.Medium,
+    font: FontFamily = SafeKinSans
+) {
+    Text(
+        text,
+        modifier = modifier.fillMaxWidth(),
+        color = color,
+        textAlign = TextAlign.Center,
+        fontFamily = font,
+        fontWeight = weight,
+        fontSize = size.sp,
+        lineHeight = (size + 5).sp,
+        letterSpacing = 0.sp
+    )
+}
 
 @Composable
 private fun Heading(label: String) {
-    Text(
+    Words(
         label,
-        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-        textAlign = TextAlign.Center,
-        fontSize = 17.sp,
-        lineHeight = 21.sp
+        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        size = 17
     )
+}
+
+@Composable
+private fun Code(label: String, value: String) {
+    Words(label, color = ink.soft)
+    Words(value, size = 17, weight = FontWeight.SemiBold, font = SafeKinMono)
 }
 
 @Composable
@@ -86,22 +120,23 @@ private fun Control(
     enabled: Boolean = true,
     act: () -> Unit
 ) {
+    val content = if (primary) ink.onMark else Color.White
     Button(
         onClick = act,
         enabled = enabled,
         colors =
             ButtonDefaults.buttonColors(
-                containerColor = if (primary) mint else teal,
-                contentColor = if (primary) Color.Black else Color.White
+                containerColor = if (primary) ink.mark else slate,
+                contentColor = content
             ),
         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
     ) {
-        Text(
+        // The button dims its own content color when it is disabled.
+        Words(
             label,
-            textAlign = TextAlign.Center,
-            fontSize = 15.sp,
-            lineHeight = 18.sp,
-            modifier = Modifier.fillMaxWidth()
+            color = if (enabled) content else LocalContentColor.current,
+            size = 16,
+            weight = FontWeight.Bold
         )
     }
 }
@@ -156,7 +191,7 @@ internal fun WatchContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Text(stringResource(R.string.app_name), color = mint, fontSize = 15.sp)
+        Words(stringResource(R.string.app_name), color = ink.soft)
         if (remove) {
             Heading("Clear watch link?")
             Heading("Waiting marks will be lost. Phone copies stay.")
@@ -190,10 +225,8 @@ internal fun WatchContent(
             }
 
             !saved.active -> {
-                Heading("Phone")
-                Heading(saved.peer.phoneCode)
-                Heading("Watch")
-                Heading(saved.peer.watchCode)
+                Code("Phone", saved.peer.phoneCode)
+                Code("Watch", saved.peer.watchCode)
                 Heading("Compare every group. Approve on phone first.")
                 Control("Codes match", true, !state.busy) { onFinish() }
                 Control("Cancel setup", enabled = !state.busy) { onUnlink() }
@@ -201,16 +234,12 @@ internal fun WatchContent(
 
             else -> {
                 val count = saved.queue.pending.size
-                if (count > 0) Text("$count pending", color = mint, fontSize = 16.sp)
+                if (count > 0) Words("$count pending", color = ink.pen, size = 16)
                 Control("Mark this moment", true, !state.busy) { onMark() }
                 if (count > 0) {
                     Control("Retry", enabled = !state.busy && !state.sending) { onRetry() }
                 }
-                Text(
-                    stringResource(R.string.mark_notice),
-                    textAlign = TextAlign.Center,
-                    color = Color.LightGray
-                )
+                Words(stringResource(R.string.mark_notice), color = ink.soft)
                 Control("Unlink watch", enabled = !state.busy) { remove = true }
             }
         }

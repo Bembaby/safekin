@@ -1,0 +1,8 @@
+<resources>
+    <color name="safekin_pen">#1C3FA8</color>
+    <color name="safekin_page">#FFFFFF</color>
+    <!-- The window shows before Compose draws. Match the page so dark mode never flashes white. -->
+    <style name="Theme.SafeKin" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/safekin_page</item>
+    </style>
+</resources>

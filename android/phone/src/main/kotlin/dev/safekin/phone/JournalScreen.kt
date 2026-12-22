@@ -2,10 +2,7 @@ package dev.safekin.phone
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -13,9 +10,21 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.safekin.designsystem.Action
+import dev.safekin.designsystem.Detail
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.LocalPalette
+import dev.safekin.designsystem.Minor
+import dev.safekin.designsystem.OptionSwitch
+import dev.safekin.designsystem.Panel
+import dev.safekin.designsystem.Secondary
+import dev.safekin.designsystem.Section
+import dev.safekin.designsystem.Title
 import dev.safekin.domain.Category
 import dev.safekin.domain.Cuff
 import dev.safekin.domain.CuffMethod
@@ -108,8 +117,8 @@ fun JournalScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) {
                 diastolic = "76"
             }
         }
-        Field("Event · YYYY-MM-DD HH:MM", time) { time = it.take(19) }
-        Info("24-hour time · Optional seconds · ${s.zone.id}")
+        Field("Event (YYYY-MM-DD HH:MM)", time) { time = it.take(19) }
+        Detail("24-hour time in ${s.zone.id}. Seconds are optional.")
         val event = remember(time, opened, s.zone) {
             JournalTime(time, opened.withZoneSameInstant(s.zone))
         }
@@ -120,13 +129,27 @@ fun JournalScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) {
         }
         if (type == Type.NOTE) {
             Field("Note or symptom", text, false) { text = it.take(600) }
-            Info("${text.length} of 600 characters · Excluded from reports by default")
+            Detail("${text.length} of 600 characters. Excluded from reports by default.")
         } else {
-            Field("Systolic · mmHg", systolic) { systolic = it.take(3) }
-            Field("Diastolic · mmHg", diastolic) { diastolic = it.take(3) }
+            Field("Systolic (mmHg)", systolic, keyboard = KeyboardType.Number) {
+                systolic =
+                    it.take(3)
+            }
+            Field("Diastolic (mmHg)", diastolic, keyboard = KeyboardType.Number) {
+                diastolic =
+                    it.take(3)
+            }
             Option("Method", CuffMethod.entries, method, { it.label() }) { method = it }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        error?.let {
+            Text(
+                it,
+                color = LocalPalette.current.alert,
+                fontWeight = FontWeight.Bold,
+                fontSize = 17.sp,
+                lineHeight = 25.sp
+            )
+        }
         Action(if (selected == null) "Save entry" else "Save correction", !s.busy) {
             val at = event.instant(offset)
             val entered = model.instant()
@@ -205,21 +228,21 @@ fun JournalScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) {
     if (period != null) Info("${period.first.pretty()} to ${period.last.pretty()}")
     val journal = journalPage(model, JournalQuery(period, page, group), history.profile.revision)
     if (journal != null && journal.marks.isNotEmpty()) {
-        Panel {
-            Title("Watch moments")
-            Info("A mark contains no explanation. Add separate journal context if you choose.")
+        Section("Watch moments") {
+            Detail("A mark contains no explanation. Add separate journal context if you choose.")
             Info("${journal.markCount.countLabel("mark")} · Page ${journal.markPage + 1}")
             journal.marks.forEach { mark ->
                 HorizontalDivider()
                 var expanded by remember(mark.id) { mutableStateOf(false) }
-                Info(
-                    "Marked " +
-                        mark.at.atZone(s.zone).format(eventFormat) +
-                        " · Original offset " +
-                        mark.offset
+                Text(
+                    "Marked " + mark.at.exact(s.zone),
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 17.sp,
+                    lineHeight = 25.sp
                 )
+                Detail("Original offset ${mark.offset}")
                 mark.receivedAt?.let { received ->
-                    Info("Received " + received.atZone(s.zone).format(eventFormat))
+                    Detail("Received " + received.exact(s.zone))
                     if (mark.at.isAfter(received.plusSeconds(300))) {
                         Info("Check the watch clock. The mark is later than receipt.")
                     }
@@ -257,8 +280,7 @@ fun JournalScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) {
         }
     }
     if (journal != null) {
-        Panel {
-            Title(if (allDates) "Entries · All retained dates" else "Entries · Past year")
+        Section(if (allDates) "Entries from all retained dates" else "Entries from the past year") {
             if (journal.entries.isEmpty()) {
                 Info("No manual entries for these dates.")
             } else {
@@ -271,33 +293,26 @@ fun JournalScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) {
                 val note = entry as? Note
                 val cuff = entry as? Cuff
                 HorizontalDivider()
-                Info(instant.pretty(s.zone))
-                if (cuff != null) Info(cuff.display())
+                Detail(instant.pretty(s.zone))
+                if (cuff != null) {
+                    Figure("${cuff.systolic}/${cuff.diastolic} mmHg", large = false)
+                    Detail("${cuff.method.label()}, entered by hand")
+                }
                 if (note != null) Info(note.text)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            clear(if (note != null) Type.NOTE else Type.CUFF, instant)
-                            selected = entry
-                            if (note != null) text = note.text
-                            if (cuff != null) {
-                                systolic = cuff.systolic.toString()
-                                diastolic = cuff.diastolic.toString()
-                                method = cuff.method
-                            }
-                            model.notice("Edit the entry at the top of this screen.")
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text("Edit")
+                    Minor("Edit") {
+                        clear(if (note != null) Type.NOTE else Type.CUFF, instant)
+                        selected = entry
+                        if (note != null) text = note.text
+                        if (cuff != null) {
+                            systolic = cuff.systolic.toString()
+                            diastolic = cuff.diastolic.toString()
+                            method = cuff.method
+                        }
+                        model.notice("Edit the entry at the top of this screen.")
                     }
-                    OutlinedButton(
-                        onClick = {
-                            removal = (if (note != null) Category.JOURNAL else Category.CUFF) to id
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp)
-                    ) {
-                        Text("Remove")
+                    Minor("Remove") {
+                        removal = (if (note != null) Category.JOURNAL else Category.CUFF) to id
                     }
                 }
             }
@@ -319,7 +334,8 @@ fun JournalScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) {
                     ""
                 },
             "Remove",
-            { removal = null }
+            { removal = null },
+            danger = true
         ) {
             if (
                 selected?.id == item.second &&

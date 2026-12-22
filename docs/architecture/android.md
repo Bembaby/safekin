@@ -43,7 +43,8 @@ Add the remaining boundaries incrementally. Move shared behavior out of the init
 | `:core:security` | Key protection, phone identity, proof, signing, encryption and wrapping behind purpose-specific interfaces. |
 | `:core:network` | Optional Android API client using Retrofit, OkHttp and Kotlinx Serialization. Isolate wire DTOs. Evaluate AppAuth for Android against Keycloak, system-browser redirects, PKCE and token rotation before adoption. |
 | `:core:sync` | Coordinate policy changes, retries, encrypted deliveries and withdrawals through domain interfaces. The local store owns durable work. |
-| `:core:designsystem` · `:core:testing` | Accessible phone components and design tokens. Keep synthetic records, fake adapters and clocks in test dependencies. |
+| `:core:designsystem` | The [palette, typefaces, icon and basic controls](ui-and-accessibility.md#visual-language) shared by the phone and test sender. The watch uses only the palette, typefaces and icon. Holds no records and depends on no other module. |
+| `:core:testing` | Keep synthetic records, fake adapters and clocks in test dependencies. |
 | `:feature:onboarding` · `:feature:overview` · `:feature:history` | Setup, permissions, latest data, gaps and historical detail. |
 | `:feature:journal` · `:feature:reports` | Manual measurements, notes, report templates, preview, independent PDF and CSV renderers and wearer-controlled export. |
 | `:feature:sharing` · `:feature:settings` | Host selection, pairing, grants, privacy, storage and preferences. |

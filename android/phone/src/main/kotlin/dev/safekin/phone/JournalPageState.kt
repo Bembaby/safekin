@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.Secondary
 import dev.safekin.domain.JournalPage
 import dev.safekin.domain.JournalQuery
 

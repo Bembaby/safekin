@@ -22,6 +22,6 @@ include(":core:database", ":core:data", ":core:healthconnect")
 
 include(":test-writer", ":feature:reports", ":core:security", ":core:link")
 
-include(":publisher", ":family-client")
+include(":core:designsystem", ":publisher", ":family-client")
 
 project(":family-client").projectDir = file("../tools/family-client")

@@ -1,0 +1,8 @@
+**
+!reporting/pyproject.toml
+!reporting/uv.lock
+!reporting/src/safekin_reporting/*.py
+!reporting/src/safekin_reporting/fixtures/*.json
+!reporting/tests/**/*.py
+!contracts/reporting.openapi.json
+!contracts/fixtures/visit.json

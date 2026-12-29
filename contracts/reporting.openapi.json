@@ -1,0 +1,396 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SafeKin fictional visit data",
+    "version": "1.0.0",
+    "description": "Read-only synthetic lab. No file upload, patient, account, phone or family service. Supply a local access code as a bearer token. The separate AWS sandbox uses signed IAM requests instead. Gateway rejections before Lambda have AWS-native bodies. Application errors use Problem Details. GETs can be retried after 503 with bounded backoff. No caching."
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18770"
+    }
+  ],
+  "security": [
+    {
+      "localCode": []
+    },
+    {
+      "sandboxIam": []
+    }
+  ],
+  "paths": {
+    "/v1/exports": {
+      "get": {
+        "operationId": "listExports",
+        "summary": "Check all four approved files in catalog order",
+        "description": "Observer or reviewer. Pending means no committed result. Failed files have no readings. No query parameters.",
+        "responses": {
+          "200": {
+            "description": "Current processing outcomes",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Catalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    },
+    "/v1/exports/{id}/report": {
+      "get": {
+        "operationId": "getReport",
+        "summary": "Review a fictional step export",
+        "description": "Reviewer only. Dates are inclusive New York calendar days within December 1 to 7, 2026. Omitted endpoints use the corresponding file bounds. Unknown or repeated query keys are invalid. No body. Missing readings are null. A median needs two recorded days and at least 70% coverage.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ExportId"
+            }
+          },
+          {
+            "name": "start",
+            "in": "query",
+            "description": "First day, YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "end",
+            "in": "query",
+            "description": "Last day, YYYY-MM-DD.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "check",
+            "in": "query",
+            "description": "Check approved facts with the local fake provider. Failure leaves the deterministic report intact.",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One report in ascending date order",
+            "headers": {
+              "X-Request-Id": {
+                "$ref": "#/components/headers/RequestId"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem"
+          },
+          "503": {
+            "$ref": "#/components/responses/Problem"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "localCode": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Local ephemeral reviewer or status-only observer code. Never send it to AWS."
+      },
+      "sandboxIam": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization",
+        "x-amazon-apigateway-authtype": "awsSigv4",
+        "description": "API Gateway AWS_IAM, restricted to the sandbox roles."
+      }
+    },
+    "headers": {
+      "RequestId": {
+        "description": "Service-generated reference. Client values are ignored.",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "responses": {
+      "Problem": {
+        "description": "400 invalid request, 401 credentials required, 403 denied, 404 unknown file or route, 409 no completed report, 503 storage unavailable.",
+        "headers": {
+          "X-Request-Id": {
+            "$ref": "#/components/headers/RequestId"
+          }
+        },
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ExportId": {
+        "type": "string",
+        "enum": [
+          "week",
+          "zero",
+          "empty",
+          "invalid"
+        ]
+      },
+      "Catalog": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "exports"
+        ],
+        "properties": {
+          "exports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FileStatus"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          }
+        }
+      },
+      "FileStatus": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ExportId"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "ready",
+              "failed"
+            ]
+          },
+          "code": {
+            "enum": [
+              null,
+              "INVALID_FILE"
+            ]
+          }
+        }
+      },
+      "Day": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "date",
+          "steps"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "steps": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000
+          }
+        }
+      },
+      "Report": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "source",
+          "effectiveDate",
+          "zone",
+          "start",
+          "end",
+          "days",
+          "recordedDays",
+          "missingDates",
+          "medianSteps",
+          "summary",
+          "check"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/ExportId"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "synthetic-combined-steps"
+            ]
+          },
+          "effectiveDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "zone": {
+            "type": "string",
+            "enum": [
+              "America/New_York"
+            ]
+          },
+          "start": {
+            "type": "string",
+            "format": "date"
+          },
+          "end": {
+            "type": "string",
+            "format": "date"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Day"
+            },
+            "minItems": 1,
+            "maxItems": 7
+          },
+          "recordedDays": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 7
+          },
+          "missingDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "minItems": 0,
+            "maxItems": 7
+          },
+          "medianSteps": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "check": {
+            "type": "string",
+            "enum": [
+              "off",
+              "verified",
+              "refused",
+              "timeout",
+              "invalid",
+              "unavailable"
+            ]
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code",
+          "requestId"
+        ],
+        "properties": {
+          "type": {
+            "const": "about:blank"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              400,
+              401,
+              403,
+              404,
+              409,
+              503
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "INVALID_REQUEST",
+              "UNAUTHENTICATED",
+              "FORBIDDEN",
+              "NOT_FOUND",
+              "NOT_READY",
+              "INVALID_FILE",
+              "UNAVAILABLE"
+            ]
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      }
+    }
+  }
+}

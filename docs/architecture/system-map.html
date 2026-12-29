@@ -549,6 +549,44 @@
       ]
     },
     {
+      id: "reporting", label: "Reporting", long: "",
+      intro: "Trace a fictional week from a reviewed file to a visit summary. The phone, family service and caregiver browser have no route here.",
+      facts: ["The source and effective date belong to a fixed example.", "December 4 can be missing or a recorded zero.", "No public upload or model connection."],
+      lanes: [
+        { id: "inputs", label: "Fictional input", w: [0,0,0,1] },
+        { id: "load", label: "Local processing", w: [1,0,1,1] },
+        { id: "review", label: "Read only", w: [2,0,2,1] },
+        { id: "output", label: "Local results", w: [3,0,3,1] }
+      ],
+      nodes: [
+        { id: "examples", t: "Four files", s: "December 1 to 7", cat: "std", st: "lab", ic: "book", lane: "inputs", w: [0,0],
+          d: "The original week has a gap. Other examples contain a recorded zero, no readings or a duplicate day.", f: ["Only packaged bytes are approved", "No phone export"] },
+        { id: "operator", t: "Local reviewer", s: "temporary code", cat: "person", st: "lab", ic: "person", lane: "inputs", w: [0,1],
+          d: "A reviewer can inspect a fictional report. An observer can only check file status.", f: ["Discard the volumes after use"] },
+        { id: "parse", t: "Python ingest", s: "one transaction", cat: "infra", st: "lab", ic: "check", lane: "load", w: [1,0],
+          d: "Check the exact bytes, schema, provenance and calendar dates. Save the outcome and readings together.", f: ["One result per fixture", "Failed files have no readings"] },
+        { id: "gate", t: "Check access", s: "before storage", cat: "infra", st: "lab", ic: "lock", lane: "load", w: [1,1],
+          d: "The Python API refuses missing or insufficient credentials before opening a database connection.", f: ["Loopback port 18770", "No family session"] },
+        { id: "records", t: "PostgreSQL 18", s: "private lab", cat: "data", st: "lab", ic: "db", lane: "review", w: [2,0],
+          d: "A calendar left join preserves every day. The reader can select. The writer can insert and check file IDs.", f: ["Separate credentials", "No external database port"] },
+        { id: "reportdata", t: "Visit summary", s: "dates and gaps", cat: "infra", st: "lab", ic: "list", lane: "review", w: [2,1],
+          d: "Verify the selected days against the fixture. Count a reported zero and omit absent readings from the median.", f: ["No diagnosis or recommendation"] },
+        { id: "codes", t: "Local logs", s: "fixed outcomes", cat: "infra", st: "lab", ic: "list", lane: "output", w: [3,0],
+          d: "Application events contain only a new request reference and an outcome code.", f: ["No event bodies, tokens or records"] },
+        { id: "fake", t: "Optional check", s: "local fake provider", cat: "std", st: "lab", ic: "flask", lane: "output", w: [3,1],
+          d: "Compare the provider response with approved aggregates and provenance. The report always uses controlled wording.", f: ["No model call", "Keep the report on refusal or timeout"] }
+      ],
+      edges: [["examples","parse"],["parse","records"],["operator","gate"],["gate","reportdata"],["records","reportdata"],["reportdata","fake"],["reportdata","codes"]],
+      order: ["examples","parse","records","operator","gate","reportdata","fake","codes"],
+      flows: [
+        { id: "week", label: "Inspect a gap", steps: [
+          { t: "Validate one week", x: "A duplicate day fails. Retrying any packaged file preserves its first outcome.", n: ["examples","parse","records"], e: ["examples>parse","parse>records"] },
+          { t: "Read the full calendar", x: "Check the role first. Six readings give a median of 3,900 steps. Adding a recorded zero gives seven readings and a median of 3,800.", n: ["operator","gate","records","reportdata"], e: ["operator>gate","gate>reportdata","records>reportdata"] },
+          { t: "Check the facts", x: "A wrong source, extra claim or late reply cannot change the summary.", n: ["reportdata","fake","codes"], e: ["reportdata>fake","reportdata>codes"] }
+        ] }
+      ]
+    },
+    {
       "id": "ux",
       "label": "UX",
       "long": "",

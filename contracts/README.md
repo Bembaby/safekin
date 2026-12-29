@@ -1,5 +1,7 @@
 # Local test contracts
 
+[Reporting v1](reporting.openapi.json) belongs to the separate [fictional visit lab](../reporting/README.md). It reads processing status and a selected week. No family identity, grant, key or Android export works here. The four [reviewed inputs](../reporting/src/safekin_reporting/fixtures) include a deliberately invalid duplicate day.
+
 [Android v1](android.openapi.json) and [dashboard v1](dashboard.openapi.json) describe the separate [signed-in family trial](../docs/architecture/family-trial.md). The sender uses the Android API even when run as a desktop simulator. The browser uses only the dashboard API plus the OIDC redirect routes. The service receives signed, encrypted daily summaries and scoped key envelopes. Every encrypted day has one length. Inside it, the sender names the source and calculation: `synthetic` with `trial-v1`, or `health-connect-emulator` with `phone-daily-v1`. The service cannot read that label and does not accept Health Connect records, reports or notes. The only allowed hosts in this profile are local.
 
 Run `npm.cmd run contracts` from [web](../web) after editing a schema. Review the generated types together with the runtime validation, Java DTOs and negative request tests. These contracts cover the implemented trial. The broader [REST design](../docs/architecture/api.md) remains the target for production.

@@ -1,0 +1,98 @@
+name: safekin-visit
+x-service: &service
+  build:
+    context: ..
+    dockerfile: reporting/Dockerfile
+    target: service
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  keys:
+    image: python:3.13.18-slim-bookworm@sha256:e7eb637a371cde6969075753238611dfda78dc9eeea4b5790708ebf4f1addee7
+    network_mode: none
+    read_only: true
+    volumes:
+      - ./db/keys.py:/keys.py:ro
+      - admin:/run/admin
+      - reader:/run/reader
+      - writer:/run/writer
+      - access:/run/access
+    command: ["python", "-B", "/keys.py"]
+  db:
+    image: postgres:18.7-bookworm@sha256:d010eedf02d9fddccef1645e12d6ea4154b2b412606e130bc2149740613fcbc0
+    depends_on:
+      keys: { condition: service_completed_successfully }
+    environment:
+      POSTGRES_DB: visit_lab
+      POSTGRES_PASSWORD_FILE: /run/admin/password
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    command: ["postgres", "-c", "log_min_error_statement=panic", "-c", "log_error_verbosity=terse"]
+    networks: [storage]
+    volumes:
+      - records:/var/lib/postgresql
+      - admin:/run/admin:ro
+      - reader:/run/reader:ro
+      - writer:/run/writer:ro
+      - ./db/init.sh:/docker-entrypoint-initdb.d/init.sh:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "visit_lab"]
+      interval: 2s
+      timeout: 3s
+      retries: 25
+  migrate:
+    image: flyway/flyway:12.11.0-alpine@sha256:6bf3a713f52c4d803a88501f8409dda2191e9ccba1454358a6de2c4cc65f71b0
+    depends_on:
+      db: { condition: service_healthy }
+    volumes:
+      - admin:/run/admin:ro
+      - ./db/migration:/flyway/sql:ro
+    networks: [storage]
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/visit_lab
+      FLYWAY_USER: postgres
+      FLYWAY_CLEAN_DISABLED: "true"
+      FLYWAY_VALIDATE_MIGRATION_NAMING: "true"
+    entrypoint: ["/bin/sh", "-ec"]
+    command: ['export FLYWAY_PASSWORD="$$(cat /run/admin/password)" && exec flyway migrate']
+  ingest:
+    <<: *service
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [storage]
+    volumes: [writer:/run/writer:ro]
+    command: ["ingest"]
+  api:
+    <<: *service
+    depends_on:
+      ingest: { condition: service_completed_successfully }
+    networks: [storage, local]
+    ports: ["127.0.0.1:18770:8080"]
+    volumes: [reader:/run/reader:ro, access:/run/access:ro]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/readyz', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+  tests:
+    <<: *service
+    profiles: [test]
+    build:
+      context: ..
+      dockerfile: reporting/Dockerfile
+      target: tests
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks: [storage]
+    tmpfs: [/tmp]
+    volumes: [reader:/run/reader:ro, writer:/run/writer:ro]
+networks:
+  storage: { internal: true }
+  local: {}
+volumes:
+  records:
+  admin:
+  reader:
+  writer:
+  access:

@@ -15,6 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 WRAPPER_HASH = "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
 DIST_HASH = "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b"
 BINARY = {".jar", ".ttf", ".metrics"}
+# Only the two reviewed browser captures of the bundled fictional examples belong here.
+VISIT_SCREENS = {
+    "docs/verification/visit-week.png": "555352f6e8086461475320ba9e3cd029dcf432aa37ed5853855edf4999ce747a",
+    "docs/verification/visit-zero.png": "d431a3ab686453cc609ff7d9397e20a9c80855b40fe65a6f9ca08d21bf700377",
+}
 ERRORS: list[str] = []
 EVIDENCE = "docs/research/evidence.csv"
 PRIVATE_FILE = re.compile(
@@ -89,6 +94,10 @@ def check_wrapper(module):
 
 def check_files(paths):
     for name, path in paths.items():
+        if path.suffix.lower() == ".png":
+            check(VISIT_SCREENS.get(name) == hashlib.sha256(path.read_bytes()).hexdigest(),
+                  "Review the fictional examples before accepting a screenshot.")
+            continue
         if path.suffix in BINARY:
             continue
         text = path.read_text("utf-8")
@@ -129,7 +138,8 @@ def check_secrets(scanner, paths):
     args = ["--redact=100", "--no-banner", "--no-color"]
     history = "--log-opts=--full-history --diff-filter=tuxdb --exclude=refs/t3/* --all"
     subprocess.run([binary, "git", history, *args], cwd=ROOT, check=True)
-    source = b"\n".join(path.read_bytes() for path in paths.values() if path.suffix not in BINARY)
+    source = b"\n".join(path.read_bytes() for path in paths.values()
+                        if path.suffix.lower() not in BINARY | {".png"})
     subprocess.run([binary, "stdin", *args], input=source, cwd=ROOT, check=True)
 
 

@@ -21,6 +21,14 @@ HEADERS = [
     ("Referrer-Policy", "no-referrer"),
 ]
 
+STATIC = Path("/opt/reporting")
+TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css",
+    ".js": "text/javascript",
+    ".woff2": "font/woff2",
+}
+
 
 def access_code(role: Role) -> str:
     value = Path(f"/run/access/{role}").read_text("ascii").strip()
@@ -50,6 +58,15 @@ class LocalApp:
         if method == "GET" and path == "/readyz":
             start("204 No Content", HEADERS.copy())
             return []
+        if method == "GET" and (
+            path == "/" or re.fullmatch(r"/assets/[\w-]+\.(?:css|js|woff2)", path)
+        ):
+            asset = STATIC / ("reporting.html" if path == "/" else path[1:])
+            if not asset.is_file():
+                start("404 Not Found", HEADERS.copy())
+                return []
+            start("200 OK", [*HEADERS, ("Content-Type", TYPES[asset.suffix])])
+            return [asset.read_bytes()]
         result = handle(
             self.reader,
             self.authenticate(env.get("HTTP_AUTHORIZATION", "")),

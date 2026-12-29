@@ -8,6 +8,7 @@ import pytest
 from jsonschema import Draft202012Validator, FormatChecker
 from openapi_spec_validator import validate as validate_spec
 
+from safekin_reporting import local
 from safekin_reporting.api import Response, Role, handle
 from safekin_reporting.domain import Day, ExportId, Period, Result, Status
 from safekin_reporting.ingestion import fixture, validate
@@ -188,3 +189,34 @@ def test_local_auth_ignores_claimed_role_and_request_id(capsys: pytest.CaptureFi
         item = json.loads(line)
         assert set(item) == {"code", "requestId"} and UUID(item["requestId"]).version == 4
         assert item["code"] in {"UNAUTHENTICATED", "FORBIDDEN", "OK"}
+
+
+def test_public_assets_are_isolated(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(local, "STATIC", tmp_path)
+    (tmp_path / "reporting.html").write_text("Example")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app-1.js").write_text("app")
+    (tmp_path / "private.js").write_text("secret")
+    store = Store()
+    app = LocalApp(store, "review-code", "observe-code")
+    results: list[int] = []
+
+    def start(status: str, headers: list[tuple[str, str]], exc_info: Any = None) -> Any:
+        results.append(int(status.split()[0]))
+        assert dict(headers)["Cache-Control"] == "no-store"
+        assert "frame-ancestors 'none'" in dict(headers)["Content-Security-Policy"]
+
+    for path, expected in [
+        ("/", 200),
+        ("/assets/app-1.js", 200),
+        ("/assets/no.css", 404),
+        ("/readyz", 204),
+        ("/private.js", 401),
+        ("/assets/../private.js", 401),
+        ("/assets/app.js.map", 401),
+        ("/assets/..\\private.js", 401),
+        ("/assets/%2e%2e/private.js", 401),
+    ]:
+        body = b"".join(app({"REQUEST_METHOD": "GET", "PATH_INFO": path}, start))
+        assert results[-1] == expected and b"secret" not in body
+    assert store.calls == 0

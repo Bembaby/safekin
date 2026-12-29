@@ -20,7 +20,7 @@ for (const entry of files) {
   const content = await readFile(path, "utf8");
   assert.doesNotMatch(
     content,
-    /\/dashboard\/|\/lab\/v1\/|\/api\/v1\/|\.up\.railway\.app|__Host-safekin/,
+    /\/dashboard\/|\/lab\/v1\/|\/api\/v1\/|\/v1\/exports|\.up\.railway\.app|__Host-safekin/,
   );
 }
 assert(assets.includes("index.html") && assets.some((name) => name.endsWith(".js")));

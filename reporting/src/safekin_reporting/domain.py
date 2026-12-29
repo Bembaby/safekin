@@ -70,6 +70,10 @@ class Facts:
     def describe(self) -> str:
         total = self.recorded + len(self.missing)
         count = f"Daily steps recorded on {self.recorded} of {total} days."
+        if total == 1:
+            count = (
+                "One daily total was recorded." if self.recorded else "No daily total was recorded."
+            )
         if self.median_steps is None:
             return count + " Too few readings to show a median."
         value = f"{self.median_steps:,.1f}".removesuffix(".0")

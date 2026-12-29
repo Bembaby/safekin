@@ -30,6 +30,8 @@ The summary uses the [existing weekly example](../contracts/fixtures/visit.json)
 
 ## Reproduce the tests
 
+The [AWS rehearsal](../infra/reporting/README.md) uses the same examples and API. Its separate identity, conditional receipts and bounded Lambda retries can be exercised with synthetic events locally. The Terraform configuration is disabled by default.
+
 With uv 0.14.0, run `uv sync --locked`, `uv run ruff format --check .`, `uv run ruff check .`, `uv run mypy` and `uv run pytest`. The default suite covers the domain, API, contract and provider. Run the database checks separately in a **fresh**, dedicated Compose project. The integration tests expect an empty schema and never truncate a database.
 
 ```sh

@@ -20,6 +20,8 @@ The [reporting lab](../../reporting/README.md#decision-164) has no link to Keycl
 
 An arbitrary file could hide private data under a fictional label. Match the approved bytes before parsing, store only the permitted fields and compare the result with the packaged file before display. The fake provider sees totals and provenance, never daily rows. Its output cannot add free text. Application logs carry a fresh reference and a fixed outcome only. The [release checks](security-verification.md#release-checks) still apply to any proposed new route.
 
+The [proposed AWS rehearsal](../../infra/reporting/README.md) adds an operator, two IAM-authorized routes, separate execution roles, two private S3 buckets and CloudWatch. It has no connection to the Compose lab. A mistaken upload would reach S3 before validation. Limit writes to reviewed operators, use only the four fixtures and check provider retention before enabling any deployment. Direct invocation permissions could bypass the gateway identity check. Test that boundary and inspect log contents with fictional examples in an approved sandbox.
+
 ## Scope and assumptions
 
 - The owner confirmed an internet-facing service for unrelated families, individual caregiver accounts, explicit wearer approval and end-to-end encryption. Include stolen accounts, malicious users, compromised servers and copied backups.

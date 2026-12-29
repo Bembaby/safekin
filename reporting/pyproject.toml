@@ -9,8 +9,9 @@ dependencies = [
 ]
 
 [dependency-groups]
+aws = ["boto3==1.45.9"]
 dev = [
-  "boto3==1.45.9",
+  { include-group = "aws" },
   "jsonschema==4.26.0",
   "mypy==2.5.0",
   "openapi-spec-validator==0.9.0",
@@ -28,7 +29,7 @@ addopts = "--strict-markers -ra"
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "db", "package_lambda.py"]
 
 [[tool.mypy.overrides]]
 module = ["boto3", "botocore.*", "jsonschema", "waitress"]

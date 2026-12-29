@@ -2,12 +2,59 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 import { chromium, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const codes = readFileSync(0, "utf8").trim();
 if (!/^[\w-]{64}$/.test(codes)) throw new Error("Supply the two Compose access codes on stdin.");
 const url = "http://127.0.0.1:18770/";
+
+// Use the original walkthrough as a reference, independent of the Python parser and SQL.
+async function checkWindows(code) {
+  const fixture = new URL("../../contracts/fixtures/visit.json", import.meta.url);
+  const week = JSON.parse(readFileSync(fixture, "utf8")).steps.slice(-7);
+  const cases = { week, zero: week.map((value) => value ?? 0), empty: week.map(() => null) };
+  const dates = week.map((_, i) => "2026-12-0" + (i + 1));
+  assert.equal(dates.length, 7);
+  for (const [id, values] of Object.entries(cases)) {
+    for (let first = 0; first < dates.length; first++) {
+      for (let last = first; last < dates.length; last++) {
+        const range = dates.slice(first, last + 1);
+        const days = range.map((date, i) => ({ date, steps: values[first + i] }));
+        const missing = days.filter((day) => day.steps === null).map((day) => day.date);
+        const sorted = days
+          .map((day) => day.steps)
+          .filter((n) => n !== null)
+          .sort((a, b) => a - b);
+        const n = sorted.length;
+        const median =
+          n >= 2 && 10 * n >= 7 * range.length
+            ? (sorted[Math.floor((n - 1) / 2)] + sorted[Math.floor(n / 2)]) / 2
+            : null;
+        const query = new URLSearchParams({ start: dates[first], end: dates[last], check: "true" });
+        const path = `v1/exports/${id}/report?${query}`;
+        const response = await fetch(new URL(path, url), {
+          headers: { Authorization: "Bearer " + code },
+          redirect: "error",
+          signal: AbortSignal.timeout(8000),
+        });
+        assert.equal(response.status, 200, path);
+        const report = await response.json();
+        assert(
+          isDeepStrictEqual(report.days, days) &&
+            isDeepStrictEqual(report.missingDates, missing) &&
+            report.recordedDays === n &&
+            report.medianSteps === median &&
+            report.check === "verified",
+          path,
+        );
+      }
+    }
+  }
+  console.log("All 84 date ranges matched the independent calculation.");
+}
+
 const browser = await chromium.launch();
 const review = process.argv.includes("--screenshots");
 const errors = [];
@@ -150,6 +197,7 @@ try {
   await page.reload();
   await expect(page.getByLabel("Local access code")).toBeVisible();
   assert.deepEqual(errors, []);
+  await checkWindows(codes.slice(0, 32));
   console.log(`Reporting workflow passed, including ${scans} automated accessibility scans.`);
 } finally {
   await browser.close();

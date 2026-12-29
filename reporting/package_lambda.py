@@ -68,6 +68,10 @@ def build() -> None:
             for file in sorted(packages.rglob("*")):
                 if file.relative_to(packages).parts[0] in {".lock", "bin", "Scripts"}:
                     continue
+                # Installer manifests include checksums for excluded CLI scripts whose
+                # shebang depends on the local Python path. Keep metadata and licenses.
+                if file.name == "RECORD" and file.parent.name.endswith(".dist-info"):
+                    continue
                 if file.is_file() and "__pycache__" not in file.parts and file.suffix != ".pyc":
                     add(archive, file, packages)
             for module in MODULES:

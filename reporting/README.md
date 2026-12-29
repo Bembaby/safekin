@@ -4,7 +4,7 @@ A missing day and a reported zero tell different stories about the file. Choose 
 
 ## Run locally
 
-Use Docker Compose v2 or later with Linux containers on a trusted development machine. From this directory run `docker compose up --build --wait api`. Use `docker compose exec api python -m safekin_reporting code` in a private interactive terminal to see the temporary reviewer code. Keep it out of shell history, screenshots and logs. No account or cloud credentials are needed.
+Use Docker Compose with Linux containers on a trusted development machine. From this directory run `docker compose up --build --wait api`. Use `docker compose exec api python -m safekin_reporting code` in a private interactive terminal to see the temporary reviewer code. Paste it into [the local report](http://127.0.0.1:18770). Keep it out of shell history, screenshots and logs. No account or cloud credentials are needed.
 
 [OpenAPI 3.1](../contracts/reporting.openapi.json) describes both GET operations on `http://127.0.0.1:18770`. Send the local code in the Authorization header with the Bearer scheme. No upload or write route exists. Use `docker compose run --rm --no-deps ingest` to replay all four files. Remove this lab's database and codes with `docker compose down -v`.
 
@@ -18,6 +18,47 @@ Use Docker Compose v2 or later with Linux containers on a trusted development ma
 
 The summary uses the [existing weekly example](../contracts/fixtures/visit.json) and [coverage rule](../docs/architecture/health-data.md#historical-comparisons). Rule 1.0 requires at least two totals and 70% of the selected days for a median. The effective date is when this fictional snapshot applies. It does not describe ingestion time, sensor wear or an observed device.
 
+## Compare one day
+
+In the report, choose **Change dates** and set both dates to December 4. The service returns HTTP 200 in both cases. These two responses came from the Compose API.
+
+`GET /v1/exports/week/report?start=2026-12-04&end=2026-12-04`
+
+```json
+{
+  "id": "week", "source": "synthetic-combined-steps",
+  "effectiveDate": "2026-12-08", "zone": "America/New_York",
+  "start": "2026-12-04", "end": "2026-12-04",
+  "days": [{"date": "2026-12-04", "steps": null}],
+  "recordedDays": 0, "missingDates": ["2026-12-04"], "medianSteps": null,
+  "summary": "No daily total was recorded. Too few readings to show a median.",
+  "check": "off"
+}
+```
+
+`GET /v1/exports/zero/report?start=2026-12-04&end=2026-12-04&check=true`
+
+```json
+{
+  "id": "zero", "source": "synthetic-combined-steps",
+  "effectiveDate": "2026-12-08", "zone": "America/New_York",
+  "start": "2026-12-04", "end": "2026-12-04",
+  "days": [{"date": "2026-12-04", "steps": 0}],
+  "recordedDays": 1, "missingDates": [], "medianSteps": null,
+  "summary": "One daily total was recorded. Too few readings to show a median.",
+  "check": "verified"
+}
+```
+
+The second file supplies a total, but one day still cannot establish a median under this rule. A verified check means the fake provider returned the approved facts. It says nothing about the person or the accuracy of a device.
+
+<details>
+<summary>View the seven-day zero example on a narrow screen</summary>
+
+![The dark mobile layout shows Friday at zero, seven recorded days, a median of 3,800 steps and a matching simulated reply.](../docs/verification/visit-zero.png)
+
+</details>
+
 ## Decision 164
 
 **December 29, 2026. Accepted for local synthetic testing.** A reviewer needs to tell a gap from zero without handling anyone's private history. A Spring endpoint would require access to values only a paired browser should see. A static chart alone would miss file failures, retry races and database privileges. Keep a separate read-only Python service and a disposable PostgreSQL 18 database with [its own migration](db/migration/V1__synthetic_visits.sql). There is no route to Health Connect, Keycloak, Spring or the dashboard.
@@ -29,6 +70,8 @@ The summary uses the [existing weekly example](../contracts/fixtures/visit.json)
 - **Diagnostics.** Operators can read local container logs. Application events contain a generated request ID and fixed code. Discard the containers and volumes after testing. Reconsider the boundary before introducing a new source, external model or hosted identity. This exercise grants no approval to process real records.
 
 ## Reproduce the tests
+
+The [verification record](../docs/verification/reporting.md) lists the expected results, browser commands and limits of the evidence.
 
 The [AWS rehearsal](../infra/reporting/README.md) uses the same examples and API. Its separate identity, conditional receipts and bounded Lambda retries can be exercised with synthetic events locally. The Terraform configuration is disabled by default.
 

@@ -1,5 +1,7 @@
 # Test SafeKin
 
+For a short exercise with **no phone, account or cloud setup**, [run the reporting lab](README.md#try-the-reporting-lab) using Docker Compose. It compares a missing day with a recorded zero. The [test and evaluation record](docs/verification/reporting.md) covers its API, PostgreSQL roles, browser and Terraform checks. The Windows launchers below run separately.
+
 Choose [the public walkthrough](https://safekin-demo.vercel.app/) for a fictional tour, [hosted family sharing](docs/verification/hosted-staging.md) for the prepared Windows sender and two test accounts, or [the private phone and watch guide](docs/verification/phone-to-play.md) for a physical test. The private apps cannot sync to the website. The instructions below run the **local** lab.
 
 Use fictional entries only. Start with the signed-in family trial to test the complete sender, Spring Boot service and caregiver browser together. The offline phone and watch, Health Connect and anonymous browser exercises run independently. There are no emergency alerts or diagnostic features. Never use a personal Google account on these emulators.

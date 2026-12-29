@@ -1,10 +1,83 @@
 # SafeKin
 
-An open-source project to help aging parents bring a clearer health history to their next doctor visit.
+SafeKin is an open-source Android project that helps aging parents bring a clearer health history to a doctor visit. It prepares a report offline without an account. A separate family trial lets a caregiver see only the fictional days the wearer shares.
 
-SafeKin will bring watch readings, home measurements and personal notes together on an Android phone. The planned first release is for adults aged 18 and older in the United States. The wearer can prepare a visit report offline without an account. Optional Spring Boot sharing starts with synthetic data. Real family access, including through a self-hosted service, depends on a separate [privacy and publishing review](docs/architecture/privacy-and-publishing.md).
+**[Try the public walkthrough](https://safekin-demo.vercel.app/)** to explore steps, sleep and a visit report without an account. **[Run the reporting lab](#try-the-reporting-lab)** to see what happens when one day goes missing.
 
-**[Explore the live walkthrough](https://safekin-demo.vercel.app/)** with fictional steps, sleep, a visit report and simulated sharing. No account is needed. The separate [caregiver site](https://safekin-staging.vercel.app/family) uses a real Spring Boot service on Railway with test identities only. See [how the hosted test works](docs/verification/hosted-staging.md) and [how to install the private apps or prepare for Google Play](docs/verification/phone-to-play.md).
+## Try the reporting lab
+
+Did Sam record zero steps on Friday, or did the file skip Friday? Treating both as zero changes the weekly median. This local example follows four fictional files from validation through PostgreSQL to a read-only Python API and a React report.
+
+From the repository root, use Docker Compose with Linux containers. The first build downloads the images and locked dependencies.
+
+```sh
+cd reporting
+docker compose up --build --wait api
+docker compose exec api python -m safekin_reporting code
+```
+
+1. Open [the local visit summary](http://127.0.0.1:18770) and paste the temporary code. Keep the code private.
+2. Compare **Original week** with **Recorded zero**. December 4 changes from missing to zero. Coverage goes from six to seven days and the median changes from 3,900 to 3,800.
+3. Choose **Check summary** to compare approved facts with a simulated AI reply. Try **No readings** and **Duplicate day** to see when the service withholds a median or rejects a file.
+
+Run `docker compose down -v` in `reporting` to remove this demo and its disposable data. It has no upload form, real accounts or external model.
+
+![SafeKin displays six daily step totals and a missing Friday. The original file is ready and the duplicate day file failed validation.](docs/verification/visit-week.png)
+
+[Sample requests and responses](reporting/README.md#compare-one-day) · [Test and evaluation results](docs/verification/reporting.md) · [OpenAPI](contracts/reporting.openapi.json) · [AWS sandbox plan and cost](infra/reporting/README.md)
+
+## How the parts fit together
+
+```mermaid
+flowchart LR
+  subgraph local["Private phone and optional watch"]
+    direction LR
+    HC[Health Connect] --> Phone[Android local history]
+    Watch[Wear OS check-in] --> Phone
+    Phone --> Visit[Offline visit report]
+  end
+  subgraph trial["Family sharing trial · fictional records"]
+    direction LR
+    Sender[Desktop or emulator] -->|Encrypted days| Spring[Spring Boot]
+    Identity[Keycloak] -->|Sign-in| Spring
+    Spring <--> FamilyDB[(Family PostgreSQL)]
+    Spring -->|Approved ciphertext| Browser[Paired React browser]
+  end
+  subgraph lab["Reporting lab · separate local containers"]
+    direction LR
+    Files[Four fixed files] --> Worker[Python ingestion]
+    Worker --> Reports[(Lab PostgreSQL)]
+    Reports -->|Read only| API[Python REST API]
+    API --> View[Visit summary]
+  end
+```
+
+The private phone build cannot upload to the family service. In the trial, the paired browser decrypts approved records. The reporting lab has its own database and never reads phone data, family keys or decrypted records. The proposed AWS version uses two Lambda functions, API Gateway and private S3 receipts. **It has only been tested locally.**
+
+[Interactive system map](docs/architecture/system-map.html) · [Architecture decisions](docs/architecture/README.md) · [Privacy review](docs/architecture/privacy-and-publishing.md) · [Research and sample report](docs/research/README.md)
+
+## Why this exists
+
+My dad is almost 70 and his health is declining. Between his watch, his phone and his blood pressure cuff, he already has a lot of information. At his next doctor visit, I want him to be able to show what changed, when it changed and what he was feeling at the time.
+
+I want my dad to be able to take his history to an appointment, keep it if he changes devices and decide what I can see. With his permission, I should be able to check the latest shared information from my browser without borrowing his phone.
+
+## Explore the implementation
+
+| Area | Start here |
+| --- | --- |
+| Reporting and data quality | [Python API and evaluation](reporting/src/safekin_reporting), [PostgreSQL migration](reporting/db/migration), [React report](web/src/reporting), [Terraform](infra/reporting) |
+| Spring Boot and PostgreSQL | [Trace a correction and revocation](docs/verification/backend-tour.md), [seven application modules](backend/host/src/main/java/dev/safekin/service), [migrations](backend/host/src/main/resources/db/migration), [disposable runtime](backend/trial) |
+| End-to-end sharing trial | [Trust boundaries](docs/architecture/family-trial.md), [OpenAPI contracts](contracts/README.md), [sender](tools/family-client), [React dashboard](web/src/app) |
+| Android and Wear OS | [Phone](android/phone), [local processing](android/core), [visit reports](android/feature/reports), [watch](android/wear) |
+| Verification | [What passed locally](docs/verification/README.md), [run all local suites](Verify-All.cmd), [signed-in checks](web/trial), [device walkthroughs](android/Verify-Emulators.ps1) |
+
+[UI and accessibility](docs/architecture/ui-and-accessibility.md) · [Android design](docs/architecture/android.md) · [Family API](docs/architecture/api.md) · [Testing strategy](docs/architecture/testing.md) · [Incident response](docs/architecture/observability.md)
+
+<details>
+<summary>Try the signed-in trial, Android phone or watch</summary>
+
+The [caregiver site](https://safekin-staging.vercel.app/family) uses Spring Boot on Railway with test identities only. See [how the hosted trial works](docs/verification/hosted-staging.md) and [how to install the private apps or prepare for Google Play](docs/verification/phone-to-play.md).
 
 **Try SafeKin locally.** Follow the [testing guide](TESTING.md) with fictional data on a trusted Windows development machine. To test family sharing, open [Test-Family.cmd](Test-Family.cmd) and use the temporary wearer and caregiver accounts in their separate Chrome windows. The [Android sender walkthrough](TESTING.md#use-the-android-sender-instead) explains how to switch to the emulator and reset the disposable accounts. Try approving a date range, correcting a day, then revoking access while the chart is open.
 
@@ -16,22 +89,12 @@ The [offline phone and watch](Test-Android.cmd), [Health Connect exercise](Test-
 
 **Rehearse the caregiver path with Health Connect.** [Phase 3](TESTING.md#use-the-health-connect-sender-on-the-emulator) adds a second emulator-only sender. It reads test writer records from the emulator's Health Connect, shows every daily total before anything is shared and publishes them encrypted to the caregiver browser. Each side now enters the other's pairing code. No app that can run on a real phone can upload. Real records stay closed until [Google Play answers the sharing question](docs/architecture/privacy-and-publishing.md#question-for-google-play) and an [independent security review](docs/architecture/security-verification.md#internal-protocol-review) is done.
 
-### Explore the implementation
+</details>
 
-| Area | Start here |
-| --- | --- |
-| Spring Boot and PostgreSQL | [Trace a correction and revocation](docs/verification/backend-tour.md), [seven application modules](backend/host/src/main/java/dev/safekin/service), [migrations](backend/host/src/main/resources/db/migration), [disposable runtime](backend/trial) |
-| End-to-end sharing trial | [Trust boundaries](docs/architecture/family-trial.md), [OpenAPI contracts](contracts/README.md), [sender](tools/family-client), [React dashboard](web/src/app) |
-| Android and Wear OS | [Phone](android/phone), [local processing](android/core), [visit reports](android/feature/reports), [watch](android/wear) |
-| Verification | [What passed locally](docs/verification/README.md), [run all local suites](Verify-All.cmd), [signed-in checks](web/trial), [device walkthroughs](android/Verify-Emulators.ps1) |
+<details>
+<summary>Planned capabilities, longer-term ideas and potential data sources</summary>
 
-[Explore the architecture](docs/architecture/README.md) · [Interactive system map](docs/architecture/system-map.html) · [UI and accessibility](docs/architecture/ui-and-accessibility.md) · [Android design](docs/architecture/android.md) · [REST API](docs/architecture/api.md) · [Testing strategy](docs/architecture/testing.md) · [Observability and incident response](docs/architecture/observability.md) · [Privacy and Google Play](docs/architecture/privacy-and-publishing.md) · [Development standards](CONTRIBUTING.md) · [Research and sample report](docs/research/README.md)
-
-## Why this exists
-
-My dad is almost 70 and his health is declining. Between his watch, his phone and his blood pressure cuff, he already has a lot of information. At his next doctor visit, I want him to be able to show what changed, when it changed and what he was feeling at the time.
-
-I want my dad to be able to take his history to an appointment, keep it if he changes devices and decide what I can see. With his permission, I should be able to check the latest shared information from my browser without borrowing his phone.
+The planned first release is for adults aged 18 and older in the United States. Real family access, including self-hosting, depends on a separate [privacy and publishing review](docs/architecture/privacy-and-publishing.md).
 
 ## Planned capabilities
 
@@ -113,6 +176,8 @@ The initial path runs from the watch through Samsung Health and Health Connect o
 - Bluetooth blood pressure cuffs, pulse oximeters, and scales
 - Manual entry for anything without a sensor
 - Provider records via FHIR where available
+
+</details>
 
 ## Principles
 

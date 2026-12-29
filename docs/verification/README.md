@@ -1,5 +1,7 @@
 # SafeKin verification record
 
+See the separate [reporting lab results](reporting.md) for the December 29, 2026 checks of Python, PostgreSQL, the visit summary, simulated AI replies and the AWS design.
+
 This record describes the Windows development lab on December 15, 2026. The [Phase 3 section](#phase-3-changes-on-december-16) lists what changed and what was repeated the next day. All checks use fictional records and isolated identities. The [testing guide](../../TESTING.md) explains how to repeat the walkthrough. [Release evidence](../architecture/testing.md#release-decisions) has additional requirements.
 
 ## Reproduce a check

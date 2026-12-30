@@ -2,32 +2,36 @@ package dev.safekin.phone
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import dev.safekin.designsystem.Action
+import dev.safekin.designsystem.Detail
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.LocalPalette
+import dev.safekin.designsystem.OptionSwitch
+import dev.safekin.designsystem.Panel
+import dev.safekin.designsystem.Secondary
+import dev.safekin.designsystem.Section
+import dev.safekin.designsystem.Title
 import dev.safekin.domain.Comparison
 import dev.safekin.domain.Day
 import dev.safekin.domain.Metric
 import dev.safekin.domain.Period
+import dev.safekin.domain.Shape
+import dev.safekin.domain.SleepPhase
 import dev.safekin.domain.comparePeriods
 import java.time.ZoneId
 
@@ -36,107 +40,95 @@ fun Overview(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) {
     val history = requireNotNull(s.history)
     val period = Period.closed(s.today, 35)
     val days = history.series(s.metric, period)
-    val last = days.lastOrNull { it.total != null || it.heart.isNotEmpty() }
+    val today = history.series(s.metric, Period(s.today, s.today)).single()
+    val last = today.takeIf { it.recorded && s.metric.showLatestDay }
+        ?: days.lastOrNull { it.recorded }
+    val latest = last?.readings?.singleOrNull()?.takeIf { it.last != null }
     Title("Your overview", true)
-    Info(s.today.pretty() + " · " + if (EXAMPLE) "Fictional example" else s.zone.id)
-    Panel(highlight = true) {
-        Info(s.metric.title + " · " + (last?.date?.pretty() ?: "Last 35 closed days"))
-        Text(
-            last?.formatted() ?: "No record",
-            fontSize = 32.sp,
-            lineHeight = 38.sp,
-            color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.Bold
-        )
-        if (last != null && last.date != period.last) Info("No newer closed-day value.")
+    Selector(s, model)
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (latest == null) {
+            Info(last?.date?.pretty() ?: "Last 35 closed days")
+            Figure(last?.formatted() ?: "No record")
+        } else {
+            SampleSummary(s.metric, latest, s.zone, headline = true)
+        }
+        if (last != null && last.date < period.last) Info("No newer closed-day value.")
         last?.reason?.let { Info(it.label()) }
         SourceLabel(s.metric)
-        Selector(s, model)
     }
-    if (!EXAMPLE && s.metric in history.profile.imports) {
-        val today = history.series(s.metric, Period(s.today, s.today)).single()
-        Panel {
-            Title("Today so far")
+    if (s.metric == Metric.SLEEP && last != null) {
+        Section("Estimated sleep stages") {
+            Detail(
+                "For sessions ending ${last.date.pretty()}. These estimates cannot diagnose sleep apnea."
+            )
+            SleepBreakdown(last.sleepDetail, last.detailExpired, last.total, showBars = true)
+            val week = days.takeLast(7)
+            val observed = week.count { it.sleepDetail?.hasSpecificStages == true }
+            Detail(
+                "Stage estimates on $observed of the last 7 closed dates. " +
+                    "Counts dates with light, deep or REM sleep. Gaps stay unclassified."
+            )
+            Secondary("Review sleep history") { go(Destination.History) }
+        }
+    }
+    if (!EXAMPLE && s.metric in history.profile.imports && last != today) {
+        Section("Today so far") {
             DailyValue(today, s.zone)
-            Info("Today stays out of comparisons. Watch records may arrive later.")
+            Detail("Today stays out of comparisons. Watch records may arrive later.")
         }
     }
     history.profile.saved?.let { saved ->
         Action("Reopen saved preview", !s.busy) { model.preview(saved, show = true) }
     }
     Action("Prepare visit report") { go(Destination.Reports) }
+    Secondary("Add journal entry") { go(Destination.Journal) }
     if (s.metric !in history.profile.imports && !EXAMPLE) {
         Secondary("Choose Health Connect access") { go(Destination.Settings) }
     }
-    if (last != null && s.metric != Metric.HEART) {
-        Panel {
-            Title("Last seven closed days")
-            MiniChart(days.takeLast(7))
+    if (last != null && s.metric.comparable) {
+        Section("Five weeks") {
+            Detail("The last seven closed days are marked. A blank day has no total.")
+            WeekSheet(days, s.metric)
             val gaps = days.takeLast(7).filter { it.total == null }
             if (gaps.isNotEmpty()) {
-                Info("No total · " + gaps.joinToString { it.date.format(shortDate) })
+                Info("No total on " + gaps.joinToString { it.date.format(shortDate) })
             }
             Secondary("Show daily values") { go(Destination.History) }
         }
         ComparisonPanel(days, s.metric)
-    } else if (s.metric == Metric.HEART && last != null) {
-        Panel { DailyValue(last, s.zone) }
+    } else if (latest != null) {
+        Secondary("Show daily values") { go(Destination.History) }
+    } else if (last != null) {
+        Section("Latest readings") {
+            DailyValue(last, s.zone)
+            Secondary("Show daily values") { go(Destination.History) }
+        }
     }
-    Secondary("Add journal entry") { go(Destination.Journal) }
+    if (!EXAMPLE && PRIVATE_READS && s.metric in history.profile.imports) {
+        Secondary("Choose wearable readings") { go(Destination.Settings) }
+    }
     ImportDetails(s)
     if (!EXAMPLE && history.profile.imports.isNotEmpty()) {
         Secondary("Refresh enabled categories", !s.busy) { model.refresh() }
     }
 }
 
-@Composable
-fun Selector(s: PhoneState, model: VisitModel) =
-    Option("Measurement", Metric.entries, s.metric, Metric::title, model::select)
-
-@Composable
-fun SourceLabel(metric: Metric) {
-    Info(
-        when (metric) {
-            Metric.STEPS -> "Combined steps. Phone steps may be included."
-            Metric.SLEEP -> "Session time by end date. May include awake time."
-            Metric.HEART -> "Timed samples by source. Wear duration is unknown."
-        }
-    )
+internal fun PhoneState.visibleMetrics(): List<Metric> {
+    val saved = requireNotNull(history)
+    return Metric.entries.filter {
+        it in Metric.standard ||
+            (PRIVATE_READS && (it in saved.profile.imports || it in saved.imports))
+    }
 }
 
 @Composable
-private fun MiniChart(days: List<Day>) {
-    val max = days.mapNotNull { it.total }.maxOrNull()?.coerceAtLeast(1) ?: 1
-    Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        days.forEach { d ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    Modifier.fillMaxWidth().height(98.dp),
-                    contentAlignment = Alignment.BottomCenter
-                ) {
-                    when (val value = d.total) {
-                        null -> Text("?", fontSize = 20.sp)
+fun Selector(s: PhoneState, model: VisitModel) =
+    Option("Measurement", s.visibleMetrics(), s.metric, Metric::title, model::select)
 
-                        0L -> Text("0")
-
-                        else ->
-                            Spacer(
-                                Modifier.fillMaxWidth(.8f)
-                                    .height(maxOf(2f, 96f * value / max).dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.primary,
-                                        RoundedCornerShape(6.dp, 6.dp)
-                                    )
-                            )
-                    }
-                }
-                Text(d.date.dayOfWeek.name.take(1))
-            }
-        }
-    }
+@Composable
+fun SourceLabel(metric: Metric) {
+    Detail(metric.description)
 }
 
 @Composable
@@ -145,20 +137,30 @@ fun ComparisonPanel(
     metric: Metric,
     result: Comparison = comparePeriods(days.take(28), days.takeLast(7))
 ) {
-    Panel {
-        Title("Daily medians")
-        val intervals = listOf(result.recent to days.takeLast(7), result.earlier to days.take(28))
-        intervals.forEachIndexed { index, (stats, rows) ->
-            if (index == 1) HorizontalDivider()
-            Info(
-                "${rows.first().date.format(shortDate)} to " +
-                    "${rows.last().date.pretty()} · ${stats.days} of ${stats.requested} days"
+    Section("Daily medians") {
+        val palette = LocalPalette.current
+        val top = maxOf(result.recent.median ?: 0.0, result.earlier.median ?: 0.0)
+        val intervals =
+            listOf(
+                Triple(result.recent, days.takeLast(7), palette.pen),
+                Triple(result.earlier, days.take(28), palette.before)
             )
-            Text(
-                stats.median?.measure(metric) ?: "Unavailable",
-                fontWeight = FontWeight.Bold,
-                fontSize = 21.sp
-            )
+        intervals.forEach { (stats, rows, ink) ->
+            Column(
+                Modifier.fillMaxWidth().padding(bottom = 6.dp).semantics(mergeDescendants = true) {
+                },
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Info("${rows.first().date.format(shortDate)} to ${rows.last().date.pretty()}")
+                Figure(stats.median?.measure(metric) ?: "Unavailable", large = false)
+                val share = stats.median?.takeIf { top > 0 }?.div(top) ?: 0.0
+                if (share > 0) {
+                    Spacer(
+                        Modifier.fillMaxWidth(share.toFloat()).height(12.dp).background(ink)
+                    )
+                }
+                Detail("${stats.days} of ${stats.requested} days had a comparable total")
+            }
         }
         val delta = result.difference
         Info(
@@ -168,51 +170,76 @@ fun ComparisonPanel(
                 delta == null -> "Comparison withheld. Too few comparable days."
 
                 else -> {
-                    val change = result.percent?.let { " (${it.number()}%)" } ?: ""
-                    "Change · ${delta.number()} ${metric.unit}$change"
+                    val percent = result.percent?.let { " (${it.signed { p -> p.number() }}%)" }
+                    "Change: ${delta.signed { it.measure(metric) }}${percent.orEmpty()}"
                 }
             }
         )
-        Info("Requires 5 of 7 and 20 of 28 comparable days. Gaps are excluded.")
+        Detail("Requires 5 of 7 and 20 of 28 comparable days. Gaps are excluded.")
     }
 }
 
+/** Days under a rule each. A source shared by every day is stated once, above them. */
 @Composable
-fun DailyValue(day: Day, zone: ZoneId) {
-    Info(day.date.pretty() + " · " + day.formatted())
-    if (day.total != null || day.heart.isNotEmpty()) day.reason?.let { Info(it.label()) }
-    if (day.sessions > 0) Info("Sessions · ${day.sessions}")
-    if (day.sources.isNotEmpty()) {
-        Info("Source · " + day.sources.joinToString { it.substringBefore('|') })
+fun DailyValues(days: List<Day>, zone: ZoneId) {
+    val sourced = days.map { it.sources }.filter { it.isNotEmpty() }
+    val shared = sourced.distinct().singleOrNull()?.takeIf { sourced.size > 1 }
+    if (shared != null && days.none { it.readings.isNotEmpty() }) Detail(sourceLine(shared))
+    days.forEach { day ->
+        HorizontalDivider()
+        DailyValue(day, zone, showSource = shared == null)
     }
-    day.heart.forEach { h ->
-        Info(
-            "${h.group.writer} · ${h.group.method.name.lowercase()} · ${h.group.context.name.lowercase()} context"
-        )
-        Info(
-            "Median ${h.median.number()} bpm · Range ${h.low} to ${h.high} bpm · " +
-                h.count.countLabel("sample")
-        )
-        Info("${h.first.pretty(zone)} to ${h.last.pretty(zone)} · Wear time unknown")
+}
+
+private fun sourceLine(sources: Collection<String>) =
+    "Source: " + sources.joinToString { it.substringBefore('|') }
+
+@Composable
+fun DailyValue(day: Day, zone: ZoneId, showSource: Boolean = true) {
+    Column(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        val recorded = day.recorded
+        Fact(day.date.pretty(), day.formatted(), if (recorded) Weight.VALUE else Weight.GAP)
+        if (recorded) day.reason?.let { Info(it.label()) }
+        if (day.sessions > 0) Detail(day.sessions.countLabel("session"))
+        day.sleepDetail?.let { SleepBreakdown(it, day.detailExpired, day.total) }
+        day.readings.forEach { group -> SampleSummary(day.metric, group, zone) }
+        if (showSource && day.sources.isNotEmpty() &&
+            day.readings.isEmpty()
+        ) {
+            Detail(sourceLine(day.sources))
+        }
+        day.heart.forEach { h ->
+            Info("Median ${h.median.number()} bpm, range ${h.low} to ${h.high} bpm")
+            Detail(
+                "${h.group.writer}, ${h.group.method.name.lowercase()}, " +
+                    "${h.group.context.name.lowercase()} context, " +
+                    h.count.countLabel("sample")
+            )
+            Detail("${h.first.pretty(zone)} to ${h.last.pretty(zone)}. Wear time unknown.")
+        }
+        if (day.detailExpired) Detail("Some supporting detail has expired.")
     }
-    if (day.detailExpired) Info("Some supporting detail has expired.")
 }
 
 @Composable
 fun ImportDetails(s: PhoneState) {
     val history = requireNotNull(s.history)
     val checkpoint = history.imports[s.metric]
-    Panel {
-        Title("Import status")
+    Section("Import status") {
         Info(
             if (EXAMPLE) {
-                "Fixed example · No device import"
+                "Fixed example. No device import."
             } else {
                 when {
                     s.metric !in history.profile.imports ->
                         "Import off. Saved history is still available."
 
                     !s.access.available -> "Health Connect unavailable."
+
+                    s.metric in s.access.unsupported -> "This device does not support this reading."
 
                     s.metric !in s.access.granted -> "Permission needed."
 
@@ -226,11 +253,9 @@ fun ImportDetails(s: PhoneState) {
             }
         )
         if (checkpoint != null) {
-            Info("Last attempt · " + (checkpoint.attempted?.pretty(s.zone) ?: "None"))
-            Info("Last success · " + (checkpoint.completed?.pretty(s.zone) ?: "None"))
-            Info(
-                "Latest observed end · " + (checkpoint.latest?.pretty(s.zone) ?: "No observations")
-            )
+            Fact("Last attempt", checkpoint.attempted?.pretty(s.zone) ?: "None")
+            Fact("Last success", checkpoint.completed?.pretty(s.zone) ?: "None")
+            Fact("Latest observed end", checkpoint.latest?.pretty(s.zone) ?: "No observations")
             checkpoint.repairBefore?.let {
                 Info("History before ${it.pretty()} needs verification.")
             }
@@ -238,12 +263,22 @@ fun ImportDetails(s: PhoneState) {
     }
 }
 
+private val Metric.showLatestDay: Boolean
+    get() = this == Metric.SLEEP || shape != Shape.CORE
+
 @Composable
 fun HistoryScreen(s: PhoneState, model: VisitModel) {
     val history = requireNotNull(s.history)
     var size by remember { mutableIntStateOf(7) }
     var index by remember(s.metric, size) { mutableIntStateOf(0) }
-    var includeToday by remember { mutableStateOf(false) }
+    var includeToday by remember(s.metric) {
+        mutableStateOf(
+            s.metric.showLatestDay && history.days.any {
+                it.metric == s.metric && it.date == s.today && it.recorded
+            }
+        )
+    }
+    var phase by remember(s.metric) { mutableStateOf<SleepPhase?>(null) }
     val end = if (includeToday) s.today else s.today.minusDays(1)
     val start =
         when (size) {
@@ -253,32 +288,49 @@ fun HistoryScreen(s: PhoneState, model: VisitModel) {
         }
     val values = history.series(s.metric, Period(start, end)).reversed()
     Title("History", true)
-    Selector(s, model)
-    Option(
-        "Range",
-        listOf(7, 14, 30, 35, 90, 180, 365),
-        size,
-        {
-            when (it) {
-                180 -> "6 months"
-                365 -> "12 months"
-                else -> "$it days"
-            }
-        }
-    ) {
-        size = it
-    }
-    OptionSwitch("Include today, still in progress", includeToday) {
-        includeToday = it
-        index = 0
-    }
     Panel {
-        Title(s.metric.title)
-        Info("${start.pretty()} to ${end.pretty()} · ${s.zone.id}")
+        Selector(s, model)
+        Option(
+            "Range",
+            listOf(7, 14, 30, 35, 90, 180, 365),
+            size,
+            {
+                when (it) {
+                    180 -> "6 months"
+                    365 -> "12 months"
+                    else -> "$it days"
+                }
+            }
+        ) {
+            size = it
+        }
+        OptionSwitch("Include today, still in progress", includeToday) {
+            includeToday = it
+            index = 0
+        }
+    }
+    Section(s.metric.title) {
+        Info("${start.pretty()} to ${end.pretty()}")
+        Detail("Dates use ${s.zone.id}.")
         SourceLabel(s.metric)
-        values.drop(index).take(14).forEach { day ->
-            HorizontalDivider()
-            DailyValue(day, s.zone)
+        if (s.metric == Metric.SLEEP) {
+            Detail("Stages are estimates. Unclassified time includes gaps and unknown stages.")
+            Option(
+                "Sleep view",
+                listOf(
+                    null, SleepPhase.LIGHT, SleepPhase.DEEP, SleepPhase.REM,
+                    SleepPhase.AWAKE, SleepPhase.AWAKE_IN_BED, SleepPhase.OUT_OF_BED,
+                    SleepPhase.SLEEPING, SleepPhase.UNKNOWN
+                ),
+                phase,
+                { it?.label ?: "All stages" }
+            ) { phase = it }
+        }
+        val selected = phase
+        if (selected == null) {
+            DailyValues(values.drop(index).take(14), s.zone)
+        } else {
+            StageHistory(values, index, selected)
         }
         if (index > 0) Secondary("Newer dates") { index -= 14 }
         if (index + 14 < values.size) Secondary("Older dates") { index += 14 }

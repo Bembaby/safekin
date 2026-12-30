@@ -283,7 +283,15 @@ constructor(
         (context.applicationContext as SafeKin).companion.remove()
         dev.safekin.security.Copies.revoke(context)
         repo.erase()
-        data.update { it.copy(history = null, visit = null, showing = false, exporting = false) }
+        data.update {
+            it.copy(
+                history = null,
+                visit = null,
+                metric = Metric.STEPS,
+                showing = false,
+                exporting = false
+            )
+        }
         repo.open()
         if (EXAMPLE) {
             "Lab restored to the original examples."

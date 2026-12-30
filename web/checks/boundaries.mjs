@@ -13,6 +13,13 @@ const files = new Set(
 const graph = new Map();
 
 function supported(from, to) {
+  if (from.startsWith("reporting/")) {
+    return (
+      to.startsWith("reporting/") ||
+      ["shared/ui/Identity.tsx", "core/api/response.ts", "core/api/validation.ts"].includes(to)
+    );
+  }
+  if (to.startsWith("reporting/")) return false;
   // The walkthrough can reuse the mark and theme colors without importing family behavior.
   if (from === "shared/ui/Identity.tsx") return false;
   if (from === "main.tsx" && to === "shared/ui/Identity.tsx") return true;
@@ -78,7 +85,7 @@ for (const from of files) {
       }
       if (["fetch", "window.fetch", "globalThis.fetch"].includes(node.expression.getText())) {
         assert(
-          ["core/api/client.ts", "api.ts"].includes(from),
+          ["core/api/client.ts", "api.ts", "reporting/client.ts"].includes(from),
           "HTTP outside an API adapter: " + from,
         );
       }
@@ -119,6 +126,8 @@ function checkCycles(edges) {
 
 assert(!supported("features/history/List.tsx", "features/pairing/Keys.tsx"));
 assert(!supported("main.tsx", "shared/ui/Brand.tsx"));
+assert(!supported("reporting/client.ts", "core/api/client.ts"));
+assert(!supported("app/Shell.tsx", "reporting/client.ts"));
 assert(!supported("shared/ui/Identity.tsx", "core/api/schema.ts"));
 assert(!supported("shared/charts/Chart.tsx", "core/security/keys.ts"));
 assert(!supported("core/session/view.ts", "app/Shell.tsx"));

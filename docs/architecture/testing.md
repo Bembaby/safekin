@@ -109,7 +109,7 @@ Decide each scope independently. Exercise all affected products for a shared cha
 
 | Scope | Required evidence before enabling it |
 | --- | --- |
-| Local Android | Clean install and encrypted upgrade, no-account use, no SafeKin traffic in local mode, correct reports and all six CSV datasets, private [export handoff](security-verification.md#visit-report-exports), print legibility, TalkBack, enlarged text and applicable [distribution checks](access-and-operations.md#release-boundary). The wearer can use it without a watch app or host. |
+| Local Android | Clean install and encrypted upgrade, no-account use, no SafeKin traffic in local mode, correct reports and all seven CSV datasets, private [export handoff](security-verification.md#visit-report-exports), print legibility, TalkBack, enlarged text and applicable [distribution checks](access-and-operations.md#release-boundary). The wearer can use it without a watch app or host. |
 | Wear OS companion | [Watch release evidence](wear-os.md#release-evidence) for the signed pair, compatible versions, authorized pairing, reconnect, deduplication, erasure, accessible round-screen use, battery cost and possible relay disclosure. |
 | Family sharing | Two-family isolation, verified pairing and keys, session and token checks, withdrawal, retention, accessible browser, protected delivery and recovery. Require independent application and cryptography review, remediation and retesting, distribution eligibility and the [production review](deployment.md#production-review) for the actual providers and transfers. |
 

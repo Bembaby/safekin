@@ -16,7 +16,7 @@ if ($LASTEXITCODE -or $sourceDigest -cnotmatch '^[0-9a-f]{64}$') {throw 'Could n
 Write-Host 'Compiling seven debug packages and three unsigned private packages. Checking tests, coverage, lint and boundaries.'
 $tasks = @(
     ':spotlessCheck', ':verifyModuleBoundaries', ':core:link:testDebugUnitTest',
-    ':core:domain:check', ':feature:reports:test', ':checkin-contract:test',
+    ':core:domain:check', ':core:healthconnect:testDebugUnitTest', ':feature:reports:test', ':checkin-contract:test',
     ':phone:assembleLabDebug', ':phone:assembleDeviceDebug', ':wear:assembleDebug',
     ':phone:assembleDevicePilot', ':phone:lintDevicePilot', ':phone:test', ':core:security:assembleDebugAndroidTest',
     ':phone:assemblePairedDebug', ':phone:assemblePairedDebugAndroidTest', ':phone:lintPairedDebug',

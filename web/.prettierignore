@@ -6,5 +6,6 @@ test-results
 playwright-report
 package-lock.json
 src/generated.ts
+src/reporting/generated.ts
 src/core/api/generated.ts
 trial/publisher.generated.ts

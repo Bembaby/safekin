@@ -1,6 +1,16 @@
 # SafeKin verification record
 
+See the separate [reporting lab results](reporting.md) for the December 29, 2026 checks of Python, PostgreSQL, the visit summary, simulated AI replies and the AWS design.
+
 This record describes the Windows development lab on December 15, 2026. The [Phase 3 section](#phase-3-changes-on-december-16) lists what changed and what was repeated the next day. All checks use fictional records and isolated identities. The [testing guide](../../TESTING.md) explains how to repeat the walkthrough. [Release evidence](../architecture/testing.md#release-decisions) has additional requirements.
+
+## Wearable checks on December 30, 2026
+
+The local Android checks used fictional records. The required suites passed 66 JVM tests, including SDK conversions for the 25 additional categories, sleep totals across the clock change, separate source groups and report disclosure. The Windows runner passed 74 phone tests and 10 watch tests on disposable emulators. The phone tests included an encrypted database upgrade, late corrections, permission refusal, expiry, a large-text sleep history and a visit with stages turned off.
+
+The [seven-day sleep example](../../TESTING.md#generate-visit-examples) has six recorded dates and specific stage estimates on five. The Letter and A4 copies each have three pages. One date has no session. Another has a session with no stages. The two gaps remain distinct in the report. The separate oxygen and respiratory readings are timed examples and cannot establish continuous coverage.
+
+The local package checks covered ten APKs and the Play bundle. Play still declared three Health Connect read permissions. The linked phone variants retained the existing Android lint warning for the exported watch message listener. The private phone builds were unsigned. No physical watch, Samsung sync, fresh signed upgrade, real Health Connect grant or Google Play submission was tested in this run. Use the [device checklist](device-check.md) to record actual availability separately.
 
 ## Reproduce a check
 
@@ -19,7 +29,7 @@ Begin with the [standalone walkthrough](https://safekin-demo.vercel.app/), [host
 | Exercise a paired watch | [Verify-Emulators.ps1](../../android/Verify-Emulators.ps1) with `-Delivery` | Requires a paired lab watch. Creates one mark while disconnected, restarts the watch app, reconnects and checks the receipt and journal. |
 | Prepare a physical check | [Blank device checklist](device-check.md) | Inspect existing Samsung Health and Health Connect behavior without installing SafeKin. Keep the completed sheet private. |
 | Build a private phone test | [Private phone guide](private-phone.md) and [Windows builder](../../Build-PrivatePhone.cmd) | Produce and verify a signed phone-only APK outside the checkout. No installation, upload or trial reset. |
-| Check a fresh signed install | [Instrumentation runner](../../android/Verify-Instrumentation.ps1) with `-Scope Private` | Verify the saved package and install it only on a new read-only emulator instance. Check the installed digest, first screen and five ungranted read permissions. This runs separately from the instrumented test suites. |
+| Check a fresh signed install | [Instrumentation runner](../../android/Verify-Instrumentation.ps1) with `-Scope Private` | Verify the saved package and install it only on a new read-only emulator instance. Check the installed digest, first screen and every expected permission denial for that [phone version](private-phone.md). This runs separately from the instrumented test suites. |
 | Prepare the private watch pair | [Phase 2 guide](private-pair.md), [builder](../../Build-PrivatePair.cmd) and [verifier](../../Check-PrivatePair.cmd) | Verify separate phone and watch packages under one private signer. Keep the original standalone APK intact. |
 | Check the watch upgrade and delivery | [Device runner](../../android/Verify-Instrumentation.ps1) with `-Scope Pair`, `-Scope PairSmoke` or `-Scope Delivery` | Exercise the paired debug receiver and queue, signed installs, or a two-emulator synthetic delivery with a fresh temporary watch disk. No changes to the family trial. |
 | Review the public contribution path | [Actions review](actions.md) and [verification workflow](../../.github/workflows/verify.yml) | Describes the local draft. No remote check result is implied. |

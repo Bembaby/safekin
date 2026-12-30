@@ -109,9 +109,16 @@ private fun eligible(r: Reading, p: LocalProfile, current: LocalDate): Reading? 
 
         Metric.SLEEP -> {
             val end = r.end.day(p.zone)
-            r.copy(stages = if (end < cutoff) emptyList() else r.stages).takeIf {
-                end >= p.cutoff(Category.SESSIONS, current)
+            when {
+                end < p.cutoff(Category.SESSIONS, current) -> null
+                end < cutoff -> r.copy(stages = emptyList(), stagesExpired = true)
+                else -> r
             }
+        }
+
+        else -> {
+            val kept = r.samples.filter { it.at.day(p.zone) >= cutoff }
+            if (kept.isEmpty()) null else r.copy(samples = kept)
         }
     }
 }
@@ -153,10 +160,27 @@ private suspend fun Vault.applyReading(
         } else {
             dao.clearSleep(old.id)
             dao.clearPulses(old.id)
+            dao.clearSamples(old.id)
             dao.update(stored)
             old.id
         }
     if (reading == null) return
+    if (reading.samples.isNotEmpty()) {
+        dao.addSamples(
+            reading.samples.mapIndexed { index, sample ->
+                SampleRow(
+                    id,
+                    index,
+                    sample.at.day(p.zone),
+                    sample.at.toString(),
+                    sample.value,
+                    sample.diastolic,
+                    sample.qualifier,
+                    sample.baselineC
+                )
+            }
+        )
+    }
     if (reading.metric == Metric.SLEEP) {
         dao.add(SessionRow(id, record.lastDay < p.cutoff(Category.DETAILS, current)))
         dao.addStages(
@@ -249,6 +273,9 @@ internal constructor(
 suspend fun Vault.pending(metric: Metric): List<LocalDate> =
     dao.dirty(profile().zone.id, metric).map { it.day.date() }
 
+suspend fun Vault.newlyClosed(metric: Metric, today: LocalDate): List<LocalDate> =
+    dao.closedDays(profile().zone.id, metric, today.epoch()).map { it.date() }
+
 suspend fun Vault.inputs(metric: Metric, date: LocalDate): Rebuild? = db.withTransaction {
     val p = profile()
     val day = date.epoch()
@@ -260,7 +287,7 @@ suspend fun Vault.inputs(metric: Metric, date: LocalDate): Rebuild? = db.withTra
         if (metric == Metric.STEPS) emptyList() else dao.records(STORE, metric, day, day, 10_001)
     val unavailable =
         rows.any { it.start == null } ||
-            (metric == Metric.HEART && day < p.cutoff(Category.DETAILS, current)) ||
+            (!metric.comparable && day < p.cutoff(Category.DETAILS, current)) ||
             (metric == Metric.SLEEP && day < p.cutoff(Category.SESSIONS, current))
     val readings =
         if (unavailable) {
@@ -306,8 +333,11 @@ suspend fun Vault.save(rebuild: Rebuild, day: Day): Boolean = db.withTransaction
     ) {
         return@withTransaction false
     }
-    val detailExpired = ordinal < p.cutoff(Category.DETAILS, current)
-    val result = day.copy(detailExpired = detailExpired || day.detailExpired)
+    val expired = day.detailExpired || ordinal < p.cutoff(Category.DETAILS, current)
+    val result = day.copy(
+        detailExpired = expired,
+        sleepDetail = day.sleepDetail.takeUnless { expired }
+    )
     val old = dao.summaries(listOf(key)).singleOrNull()
     if (!state.dirty && state.model(old) == result) return@withTransaction true
     val next = state.copy(dirty = false, revision = state.revision + 1)

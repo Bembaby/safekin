@@ -10,6 +10,7 @@ for (const [contract, file] of [
   ["dashboard", "src/core/api/generated.ts"],
   ["android", "trial/publisher.generated.ts"],
   ["lab", "src/generated.ts"],
+  ["reporting", "src/reporting/generated.ts"],
 ]) {
   const generated = execFileSync(
     process.execPath,
@@ -22,4 +23,4 @@ for (const [contract, file] of [
     file + " differs from its contract. Review the change and run npm run contracts.",
   );
 }
-console.log("All three generated clients match the OpenAPI contracts.");
+console.log("All four generated clients match the OpenAPI contracts.");

@@ -122,6 +122,23 @@ internal data class PulseRow(
 )
 
 @Entity(
+    primaryKeys = ["recordId", "ordinal"],
+    foreignKeys =
+        [ForeignKey(RecordRow::class, ["id"], ["recordId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("day")]
+)
+internal data class SampleRow(
+    val recordId: Long,
+    val ordinal: Int,
+    val day: Long,
+    val at: String,
+    val value: Double,
+    val diastolic: Double?,
+    val qualifier: String?,
+    val baselineC: Double?
+)
+
+@Entity(
     foreignKeys =
         [ForeignKey(RecordRow::class, ["id"], ["recordId"], onDelete = ForeignKey.CASCADE)]
 )
@@ -218,7 +235,10 @@ internal data class SummaryRow(
     val calculated: String,
     val normalization: Int,
     val calculation: Int,
-    val eligibility: Int
+    val eligibility: Int,
+    val stageTotals: String? = null,
+    val sampleGroups: String? = null,
+    val sampleTimes: String? = null
 )
 
 @Entity(

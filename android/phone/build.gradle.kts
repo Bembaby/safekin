@@ -19,7 +19,7 @@ android {
         minSdk = 28
         targetSdk = 37
         versionCode = 3
-        versionName = "0.2.0"
+        versionName = "0.2.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     flavorDimensions += "data"
@@ -38,7 +38,7 @@ android {
             dimension = "data"
             applicationId = "dev.safekin.local"
             versionCode = 4
-            versionName = "0.3.0"
+            versionName = "0.3.1"
             resValue("string", "app_name", "SafeKin Pair Check")
         }
     }
@@ -113,6 +113,7 @@ dependencies {
     implementation(project(":core:database"))
     implementation(project(":core:data"))
     implementation(project(":core:security"))
+    implementation(project(":core:designsystem"))
     implementation(project(":feature:reports"))
     "deviceImplementation"(project(":core:healthconnect"))
     "pairedImplementation"(project(":core:healthconnect"))
@@ -123,7 +124,6 @@ dependencies {
     implementation(platform(libs.bom))
     implementation(libs.activity)
     implementation(libs.material)
-    implementation(libs.icons)
     implementation(libs.lifecycle)
     implementation(libs.state)
     implementation(libs.datastore)

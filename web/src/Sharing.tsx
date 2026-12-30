@@ -1,16 +1,6 @@
 import { useEffect, useId, useState } from "react";
-import {
-  ArrowLeft,
-  Eye,
-  KeyRound,
-  LockKeyhole,
-  MonitorSmartphone,
-  Server,
-  UsersRound,
-} from "lucide-react";
 import { type Grant, publish, read, withdraw, tabOnly } from "./api";
 import { type Days, type Metric, format, labels, sample } from "./health";
-import { Strip } from "./Art";
 import { Trend } from "./Trend";
 
 const series = {
@@ -63,37 +53,18 @@ export function Sharing({
   if (view && grant) return <Reader grant={grant} close={() => open(false)} />;
   return (
     <div className="share">
-      <section className="panel consent">
-        <h2>
-          <UsersRound /> Share with Alex
-        </h2>
+      <section className="tray consent">
+        <h2>Share with Alex</h2>
         <p>
-          Try both sides of a family invitation in this tab. Alex is a fictional caregiver. No
-          invitations are sent.
+          Try both sides of a family invitation. Alex is fictional and nothing is sent to anyone.
         </p>
-        <div className={"parties" + (grant ? " linked" : "")} aria-hidden="true">
-          <span className="person">
-            <span className="avatar">S</span>
-            Sam
-          </span>
-          <span className="link">
-            <LockKeyhole />
-          </span>
-          <span className="person">
-            <span className="avatar alex">A</span>
-            Alex
-          </span>
-        </div>
         {grant ? (
           <>
             <div className="pass">
-              <div className="notice">
-                <LockKeyhole />
-                <span>
-                  Alex can view {labels[grant.metric].toLowerCase()} for Nov 3 to Dec 7, 2026 until{" "}
-                  {new Date(grant.expires).toLocaleTimeString()} on this computer.
-                </span>
-              </div>
+              <p className="notice">
+                Alex can view {labels[grant.metric].toLowerCase()} for Nov 3 to Dec 7, 2026 until{" "}
+                {new Date(grant.expires).toLocaleTimeString()} on this computer.
+              </p>
               <Remaining grant={grant} />
             </div>
             <div className="row">
@@ -119,27 +90,39 @@ export function Sharing({
                     aria-labelledby={id + m}
                     aria-describedby={id + m + "-scope"}
                   />
-                  <span className="optionText">
-                    <span className="optionName" id={id + m}>
-                      {labels[m]}
-                    </span>
-                    <span className="optionScope" id={id + m + "-scope"}>
-                      {series[m]}
-                    </span>
+                  <span className="optionName" id={id + m}>
+                    {labels[m]}
                   </span>
-                  <Strip days={sample(m, scenario)} />
+                  <span className="optionScope" id={id + m + "-scope"}>
+                    {series[m]}
+                  </span>
                 </label>
               ))}
             </fieldset>
-            <p>
-              {tabOnly
-                ? "Try sharing 35 days of fictional records inside this tab. Nothing is uploaded."
-                : "Send 35 days from Nov 3 to Dec 7, 2026 to Spring Boot on this computer."}{" "}
-              Access lasts up to 15 minutes. Journal entries stay out. Withdrawal stops new reads.
-              It cannot undo anything already seen.
-            </p>
+            <dl className="terms">
+              <div>
+                <dt>Alex gets</dt>
+                <dd>
+                  35 days, Nov 3 to Dec 7, 2026.{" "}
+                  {tabOnly
+                    ? "They stay in this tab. Nothing is uploaded."
+                    : "They go encrypted to Spring Boot on this computer."}
+                </dd>
+              </div>
+              <div>
+                <dt>Left out</dt>
+                <dd>Journal entries.</dd>
+              </div>
+              <div>
+                <dt>Ends</dt>
+                <dd>After 15 minutes at most, or when you withdraw it.</dd>
+              </div>
+              <div>
+                <dt>Cannot undo</dt>
+                <dd>Withdrawing stops new reads. Anything Alex already saw stays seen.</dd>
+              </div>
+            </dl>
             <button disabled={pending} onClick={change}>
-              <KeyRound />
               Grant {metric} access
             </button>
           </>
@@ -152,39 +135,26 @@ export function Sharing({
             : message}
         </p>
       </section>
-      <section className="panel route">
-        <h2>How this exercise works</h2>
-        <ol>
-          <li>
-            <span className="symbol">
-              <MonitorSmartphone />
-            </span>
-            <span>
-              <strong>This browser</strong>
-              Encrypts a snapshot and keeps the key in memory.
-            </span>
-          </li>
-          <li>
-            <span className="symbol">
-              <Server />
-            </span>
-            <span>
-              <strong>{tabOnly ? "Temporary access" : "Spring on this computer"}</strong>
+      <section className="route">
+        <h2>Who sees what</h2>
+        <dl>
+          <div>
+            <dt>This browser</dt>
+            <dd>Encrypts a snapshot and keeps the key in memory.</dd>
+          </div>
+          <div>
+            <dt>{tabOnly ? "Temporary access" : "Spring on this computer"}</dt>
+            <dd>
               {tabOnly
                 ? "The encrypted example stays in memory until you withdraw access or reload."
                 : "Can see the metric, time, identifiers and encrypted size."}
-            </span>
-          </li>
-          <li>
-            <span className="symbol">
-              <Eye />
-            </span>
-            <span>
-              <strong>Alex, in this tab</strong>
-              Reads the same snapshot with the key held here. Read only.
-            </span>
-          </li>
-        </ol>
+            </dd>
+          </div>
+          <div>
+            <dt>Alex, in this tab</dt>
+            <dd>Reads the same snapshot with the key held here. Read only.</dd>
+          </div>
+        </dl>
         <p className="minor">
           Reloading loses the key and controls.{" "}
           {!tabOnly && "Restarting the server resets the database."} This exercise skips real
@@ -261,26 +231,19 @@ function Reader({ grant, close }: { grant: Grant; close: () => void }) {
   return (
     <div className="reader">
       <button className="outline" autoFocus onClick={close}>
-        <ArrowLeft />
         Back to owner controls
       </button>
       <div className="viewer">
-        <div className="viewerBar">
-          <span className="avatar alex" aria-hidden="true">
-            A
-          </span>
-          <span>
-            <strong>Alex</strong> Read-only view in this tab
-          </span>
-          <LockKeyhole />
-        </div>
+        <p className="viewerBar">
+          <strong>Alex</strong> Read-only view in this tab
+        </p>
         {!result ? (
           <p role="status" className="viewerState">
             {error ? "Unable to verify access. Protected view cleared." : "Checking access…"}
           </p>
         ) : (
           <>
-            <section className="panel glance">
+            <section className="glance">
               <h2>Sam · Caregiver view</h2>
               <p>Read only as Alex. {labels[grant.metric]} on Dec 7, 2026</p>
               <strong className="number">

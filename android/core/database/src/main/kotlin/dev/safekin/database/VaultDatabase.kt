@@ -27,6 +27,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
             CheckpointRow::class,
             RecordRow::class,
             PulseRow::class,
+            SampleRow::class,
             SessionRow::class,
             StageRow::class,
             DayRow::class,
@@ -38,8 +39,8 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
             WatchRow::class
         ],
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
-    version = 2
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 3
 )
 internal abstract class VaultDatabase : RoomDatabase() {
     abstract fun history(): HistoryDao

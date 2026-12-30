@@ -15,8 +15,16 @@ HEALTH = "android.permission.health."
 WORK = {"android.permission." + name for name in (
     "WAKE_LOCK", "ACCESS_NETWORK_STATE", "RECEIVE_BOOT_COMPLETED", "FOREGROUND_SERVICE"
 )}
-READ = {HEALTH + "READ_" + name for name in (
-    "STEPS", "HEART_RATE", "SLEEP", "HEALTH_DATA_HISTORY", "HEALTH_DATA_IN_BACKGROUND"
+ORIGINAL_READS = {HEALTH + "READ_" + name for name in (
+    "STEPS", "HEART_RATE", "SLEEP", "HEALTH_DATA_HISTORY", "HEALTH_DATA_IN_BACKGROUND",
+)}
+READ = ORIGINAL_READS | {HEALTH + "READ_" + name for name in (
+    "ACTIVE_CALORIES_BURNED", "BASAL_METABOLIC_RATE", "BLOOD_PRESSURE", "BODY_FAT",
+    "BODY_TEMPERATURE", "BODY_WATER_MASS", "BONE_MASS", "DISTANCE",
+    "ELEVATION_GAINED", "EXERCISE", "FLOORS_CLIMBED", "HEART_RATE_VARIABILITY",
+    "LEAN_BODY_MASS", "OXYGEN_SATURATION", "POWER", "RESPIRATORY_RATE",
+    "RESTING_HEART_RATE", "SKIN_TEMPERATURE", "SPEED", "TOTAL_CALORIES_BURNED",
+    "VO2_MAX", "WEIGHT", "WHEELCHAIR_PUSHES"
 )}
 WRITE = {HEALTH + "WRITE_" + name for name in ("STEPS", "HEART_RATE", "SLEEP")}
 LAB = "dev.safekin.trial"
@@ -153,6 +161,20 @@ def verify_sender_code(key, dex):
     require(b"Ldev/safekin/client/TrialSender;" in dex, f"{key} missing sender")
 
 
+def private_phone_permissions(key, manifest, allow_previous=False):
+    code, current, previous = {
+        PILOT: ("3", "0.2.1-pilot", "0.2.0-pilot"),
+        PAIR_PHONE: ("4", "0.3.1-pilot", "0.3.0-pilot"),
+    }[key]
+    require(manifest.get(NS + "versionCode") == code, "Wrong private phone role")
+    version = manifest.get(NS + "versionName")
+    allowed = PACKAGES[key][1]
+    if allow_previous and version == previous:
+        return (allowed - READ) | ORIGINAL_READS
+    require(version == current, "Wrong private phone release")
+    return allowed
+
+
 def verify_private_components(manifest, app, key=PILOT):
     package = PACKAGES[key][0]
     watch = key == PAIR_WATCH
@@ -160,8 +182,8 @@ def verify_private_components(manifest, app, key=PILOT):
     require(manifest.get(NS + "versionName", "").endswith("-pilot"), "Missing pilot version")
     require(app.get(NS + "name") == (WEAR + "WatchApp" if watch else PHONE + "SafeKin"),
             "Unexpected application")
-    if key in (PAIR_PHONE, PAIR_WATCH):
-        require(manifest.get(NS + "versionCode") == ("5" if watch else "4") and
+    if watch:
+        require(manifest.get(NS + "versionCode") == "5" and
                 manifest.get(NS + "versionName") == "0.3.0-pilot", "Wrong companion release")
     require(app.get(NS + "debuggable", "false") == "false" and app.find("profileable") is None
             and manifest.find("instrumentation") is None, "Debugging, profiling or instrumentation enabled")
@@ -253,7 +275,7 @@ def verify_private_code(key, dex):
                                           b"Ldev/safekin/healthconnect/")), "Unexpected watch code")
 
 
-def verify(key, signed_pilot=None):
+def verify(key, signed_pilot=None, allow_previous=False):
     module, _, variant = key.partition(":")
     package, allowed, entry = PACKAGES[key]
     stem = "-".join(part for part in (module, variant, "debug") if part)
@@ -267,6 +289,8 @@ def verify(key, signed_pilot=None):
     require(manifest.get("package") == package, f"{key} application ID")
     require(manifest.find("uses-sdk").get(NS + "targetSdkVersion") == "37", f"{key} target SDK")
     grants = {p.get(NS + "name") for p in manifest if p.tag.startswith("uses-permission")}
+    if key in (PILOT, PAIR_PHONE):
+        allowed = private_phone_permissions(key, manifest, allow_previous)
     expected = allowed | {package + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
     require(grants == expected, f"{key} permission difference {grants ^ expected}")
     for flag in ("allowBackup", "usesCleartextTraffic", "fullBackupContent"):
@@ -338,11 +362,13 @@ if __name__ == "__main__":
     selected.add_argument("--pilot", type=Path, help="Inspect the standalone private phone APK")
     selected.add_argument("--paired-phone", type=Path, help="Inspect the paired private phone APK")
     selected.add_argument("--paired-watch", type=Path, help="Inspect the private Wear APK")
+    parser.add_argument("--allow-previous-phone", action="store_true",
+                        help="Also recognize the earlier five-read phone when checking an existing signed file")
     options = parser.parse_args()
     if options.pilot:
-        verify(PILOT, options.pilot)
+        verify(PILOT, options.pilot, options.allow_previous_phone)
     elif options.paired_phone:
-        verify(PAIR_PHONE, options.paired_phone)
+        verify(PAIR_PHONE, options.paired_phone, options.allow_previous_phone)
     elif options.paired_watch:
         verify(PAIR_WATCH, options.paired_watch)
     else:

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { ArrowRight, BadgeCheck, Check, CircleAlert, KeyRound } from "lucide-react";
 import { serviceReference } from "../../core/api/client";
 import { RequestReference } from "../../shared/ui/RequestReference";
 import type { Grant } from "../../core/api/schema";
@@ -46,21 +45,16 @@ export function Invitation({
     }
   }
   return (
-    <section className={`${p.panel} ${v.invite}`}>
-      <div className={p.heading}>
-        <span className={p.tile}>
-          <KeyRound size={24} aria-hidden />
-        </span>
-        <h2 className={p.title}>Join with an invitation</h2>
-      </div>
-      <p className={p.small}>
+    <section className={`${p.panel} ${p.tray}`}>
+      <h2>Join with an invitation</h2>
+      <p>
         Ask the wearer for a new code from the test sender. It works once and expires after 15
         minutes.
       </p>
       <form className={v.form} onSubmit={submit}>
         <div className={v.entry}>
-          <label className={v.field}>
-            <span>Invitation code</span>
+          <label>
+            Invitation code
             <input
               name="invitation"
               type="password"
@@ -78,7 +72,6 @@ export function Invitation({
         </div>
         {error && (
           <p role="alert" className={p.notice} data-tone="error">
-            <CircleAlert aria-hidden size={20} />
             <span className={p.body}>
               Unable to use this code. Check the account and pending requests before trying again.
               If needed, sign in again for a fresh verification.
@@ -88,7 +81,6 @@ export function Invitation({
         )}
         <button className={s.primary} disabled={working}>
           {working ? "Checking invitation…" : "Review invitation"}
-          <ArrowRight size={18} aria-hidden />
         </button>
       </form>
     </section>
@@ -125,7 +117,7 @@ export function Compare({ request: g, hash, paired, confirm, refresh, back, open
     if (code.length === 43) confirm(code);
   }
   return (
-    <section className={`${p.panel} ${v.compare} ${p.surface}`}>
+    <section className={`${p.panel} ${v.compare}`}>
       <ol className={v.progress} aria-label="Pairing steps">
         {stages.map((name, i) => (
           <li
@@ -133,15 +125,8 @@ export function Compare({ request: g, hash, paired, confirm, refresh, back, open
             data-state={i < stage ? "done" : i === stage ? "current" : undefined}
             aria-current={i === stage ? "step" : undefined}
           >
-            <span className={v.stage}>
-              {i < stage ? (
-                <Check aria-hidden size={16} className={v.done} />
-              ) : (
-                <span className={v.number}>{i + 1}</span>
-              )}
-              {name}
-              {i < stage && <span className={p.srOnly}>, done</span>}
-            </span>
+            {name}
+            {i < stage && <span className={p.srOnly}>, done</span>}
           </li>
         ))}
       </ol>
@@ -173,7 +158,7 @@ export function Compare({ request: g, hash, paired, confirm, refresh, back, open
             />
           </div>
           <div className={v.code}>
-            <p className={v.caption}>This browser's pairing code</p>
+            <p>This browser's pairing code</p>
             <code className={v.digits}>
               {group(hash)
                 .split(" ")
@@ -183,7 +168,7 @@ export function Compare({ request: g, hash, paired, confirm, refresh, back, open
             </code>
           </div>
         </div>
-        <dl className={v.details}>
+        <dl className={p.terms}>
           <div>
             <dt>Wearer</dt>
             <dd>{profile(g.ownerId)}</dd>
@@ -212,8 +197,8 @@ export function Compare({ request: g, hash, paired, confirm, refresh, back, open
       {!paired && (
         <form id="sender-code" className={v.form} onSubmit={submit}>
           <div className={v.entry}>
-            <label className={v.field}>
-              <span>Code on the sender</span>
+            <label>
+              Code on the sender
               <input
                 name="sender"
                 value={entered}
@@ -234,7 +219,6 @@ export function Compare({ request: g, hash, paired, confirm, refresh, back, open
           </div>
           {incomplete && (
             <p role="alert" className={p.notice} data-tone="error">
-              <CircleAlert aria-hidden size={20} />
               <span className={p.body}>
                 That is not a full code. Enter all 43 characters from the sender.
               </span>
@@ -245,13 +229,11 @@ export function Compare({ request: g, hash, paired, confirm, refresh, back, open
       <div className={p.actions}>
         {!paired ? (
           <button className={s.primary} form="sender-code">
-            <BadgeCheck aria-hidden size={18} />
             Confirm pairing
           </button>
         ) : active ? (
           <button className={s.primary} onClick={open}>
             Open overview
-            <ArrowRight aria-hidden size={18} />
           </button>
         ) : (
           <button className={s.secondary} onClick={refresh}>

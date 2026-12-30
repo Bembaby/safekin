@@ -44,6 +44,7 @@ androidComponents { beforeVariants(selector().withBuildType("release")) { it.ena
 
 dependencies {
     implementation(project(":family-client"))
+    implementation(project(":core:designsystem"))
     "healthImplementation"(project(":core:domain"))
     "healthImplementation"(project(":core:data"))
     "healthImplementation"(project(":core:healthconnect"))

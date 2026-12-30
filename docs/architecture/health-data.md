@@ -41,18 +41,35 @@ Retain original and canonical representations under the same encrypted storage a
 | Steps | count | Combined aggregate for the reporting day. |
 | Heart rate | bpm | Timed samples. Separate ordinary, exercise, unknown context and any explicitly supplied resting values. |
 | Sleep | seconds | Session spans and recorded stages are separate. |
-| Blood pressure | mmHg | Manually entered systolic and diastolic pair with method and context. |
+| Blood pressure | mmHg | Preserve systolic and diastolic together. Manual cuff entries and imported measurements stay separate. |
 | Symptoms | No numeric unit | Wearer wording, event time and entry time. Preserve corrections. |
-| Heart rate variability | ms | Future. Keep RMSSD and SDNN distinct. |
-| Oxygen saturation | % | Future. Separate point readings from overnight summaries. |
-| Respiratory rate | breaths/min | Future. Preserve the measurement method. |
-| Temperature | °C | Future. Distinguish skin, body and deviations. An offset for an absolute temperature does not apply to a difference. |
+| Heart rate variability | ms | Imported RMSSD only. Keep other methods separate. |
+| Oxygen saturation | % | Individual reported points. A gap says nothing about oxygen levels between points. |
+| Respiratory rate | breaths/min | Individual reported points with recording method. |
+| Temperature | °C | Skin differences carry a site and an optional baseline. Keep absolute body temperature separate. |
 | Blood glucose | mg/dL | Future. Keep original unit, device, measurement method and context. |
-| Weight | kg | Future. Preserve source and method. |
-| Distance | meters | Future. Separate measured and estimated distance. |
-| Energy expenditure | kcal | Future. Keep active and total energy separate. |
+| Weight | kg | Preserve source and method. |
+| Distance | meters | Retain the source and interval supplied. |
+| Energy expenditure | kcal | Keep active and total energy separate. |
 
 Use explicit, reviewed conversions within the same measurement and method. Retain calculation precision and round only for display. Switching display units must leave stored observations and results unchanged. Future units reserve meanings only. They grant no collection or publishing permission.
+
+## Wearable readings on the phone
+
+The wearer chooses each measurement separately. The Play phone requests steps, heart rate and sleep only. [Health Connect sleep sessions](https://developer.android.com/health-and-fitness/health-connect/features/sleep-sessions) can already carry stages under the sleep grant. In the private phone builds, the following [additional record types](https://developer.android.com/health-and-fitness/health-connect/data-types) are available for local history and selected visit reports. They start off. One Android permission may cover both steps and step cadence, or exercise and cycling cadence. SafeKin checks each switch independently. Skin temperature also needs platform feature support.
+
+| Type of record | Readings and units | Date used |
+| --- | --- | --- |
+| Vital signs | Oxygen saturation (%), respiratory rate (breaths/min), resting heart rate (bpm), RMSSD (ms), body temperature (°C), blood pressure (mmHg) | Measurement instant |
+| Timed series | Skin temperature changes (°C), step cadence (steps/min), speed (m/s), power (W), cycling cadence (rpm) | Each timestamped point |
+| Activity intervals | Distance (m), floors climbed, elevation gain (m), exercise session duration (min), active or total energy (kcal), wheelchair pushes | Interval start, including a span crossing midnight |
+| Fitness and body measurements | VO2 max (mL/kg/min), weight, lean body mass, body water mass and bone mass (kg), body fat (%), basal metabolic rate (kcal/day) | Measurement instant |
+
+Use the reporting zone for dates. Keep recording app, device where supplied, method, context, measurement site, posture, activity type and any skin temperature baseline distinct as applicable. Show count, observed range, median, first and last timestamps and latest value for each group. For blood pressure, keep the latest actual pair and count. Never combine two readings into a new pair. Interval summaries describe individual records. They can overlap, and elapsed exercise can include pauses. Keep these descriptive results out of daily comparisons.
+
+The phone displays estimated light, deep and REM durations, unspecified sleep, awake states and time out of bed as reported. Unknown intervals and gaps stay unclassified. Group nights and naps by end date and use elapsed time. Sum durations before converting to whole seconds. Distribute any leftover whole seconds to the largest fractional remainders among the observed phases and gaps. The components then reconcile to the session duration. A session alone supplies no evidence for any particular stage. Overlapping or invalid stage intervals suppress the affected breakdown. Conflicting sources prevent pooling. Separate the date coverage of detailed stages from the coverage of sessions. Keep stage totals and raw intervals subject to detail expiry.
+
+These are records available to SafeKin, with no guarantee of a particular writer or device. A reading can come from another app, a phone, a scale or a manual entry. Check both [documented mappings](../research/README.md) and [the actual devices](../verification/device-check.md). SafeKin does not infer breathing pauses, an apnea index, frailty, fall risk or treatment advice. It does not request exercise routes or import clinical reports, proprietary scores or alerts. No additional category enters the family sender, dashboard or a server.
 
 ## Quality and eligibility
 

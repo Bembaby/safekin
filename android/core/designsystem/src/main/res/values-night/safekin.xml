@@ -1,0 +1,6 @@
+<resources>
+    <color name="safekin_page">#15171C</color>
+    <style name="Theme.SafeKin" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/safekin_page</item>
+    </style>
+</resources>

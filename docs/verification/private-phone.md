@@ -4,6 +4,8 @@
 
 This page covers the standalone **version 3** phone APK. The [optional version 4 upgrade and watch](private-pair.md) keep the original private signing identity and phone history. Choose that step only for manual watch marks. It is unnecessary for Samsung Health measurements. Never downgrade or uninstall to switch modes.
 
+The standalone phone source now builds `0.2.1-pilot` and the paired phone source builds `0.3.1-pilot`. They offer a [wider selection of local readings](../architecture/health-data.md#wearable-readings-on-the-phone). The original `0.2.0-pilot` and `0.3.0-pilot` phone packages keep their five-read permission sets. A source build does not change an installed APK.
+
 ## Before connecting a watch
 
 1. Ask the adult phone owner whether they want to try it. They can decline any category or stop. Use a personal Android profile with a screen lock. Anyone holding an unlocked phone may see the app.
@@ -27,7 +29,11 @@ Before transferring the APK, run [Check-SafeKin.cmd](../../Check-SafeKin.cmd). L
 | Choose **Start without permissions**. | The overview opens with no account or Health Connect grant. |
 | Add a fictional note or cuff reading in **Journal**. | The new entry is available offline. Keep identifiers and real measurements out of test evidence. |
 | In **Settings**, open **Steps** and cancel the disclosure or decline the Android request. | No read starts. The journal and manual visit remain available. |
-| With the wearer's agreement, allow one category at a time. | Steps, sleep sessions and heart rate have separate disclosures. Extended history and background refresh remain optional. The watch needs no SafeKin installation. |
+| With the wearer's agreement, allow one category at a time. | Steps, sleep sessions and heart rate have separate disclosures. In a build with the additional controls, expand the group you want, for example **Show vital signs**, and choose individual readings. Older history and background refresh remain optional. The watch needs no SafeKin installation. |
+| Under **Measurement**, choose **Sleep sessions**. | Check the end date of the most recent session, including any naps. Review the estimated phases, awake time, gaps and the number of closed dates with specific stages. Missing stages leave the duration available. |
+| Choose **Review sleep history**, then **Sleep view** and one phase. | Compare durations by date. Bars use the same scale across the selected range. An absent value has no bar. Return to **All stages** for the complete breakdown. |
+| Choose a second measurement, for example **Blood oxygen**, if available. | Check the recording source, unit, count and times. Keep gaps visible. Do not infer what happened between samples. |
+| Choose **Sleep** in the visit template list. | Review the dates. **Include estimated sleep stages** is on. Turn it off to omit stages. Use **Choose sections and context** to select any additional records. **Include retained detail** is a separate choice. |
 | Check **Today so far**, **History** and **Import status**. | Distinguish a new day's partial results, a closed day, the last successful read and the latest observation. The current day never enters closed-day comparisons. A missing record is a gap. |
 | Choose **Prepare visit report**, select the dates and sections, then **Review selection**. | Only individually selected notes are included. Check dates, units, writers, counts, gaps and exclusions. Avoid adding identifiers for a rehearsal. |
 | Choose **Save preview on phone**, then reopen it offline. | The encrypted store keeps the selection. **Enter Visit Mode** hides editing, navigation and export actions. If the history changes, the report pauses until exit. |

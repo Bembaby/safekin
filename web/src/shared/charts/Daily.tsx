@@ -6,7 +6,6 @@ import {
   type KeyboardEvent,
   type MouseEvent,
 } from "react";
-import { ChevronDown, TableProperties } from "lucide-react";
 import type { DisplayDay, Metric } from "../../core/api/schema";
 import { label, reportDay, calendar, metricName, number, units } from "../ui/format";
 import { DayGlyph, Marks, keyName, kindOf, type DayKind } from "../ui/DayStatus";
@@ -111,7 +110,7 @@ export function Daily({
   if (!rows.length)
     return (
       <section className={p.panel}>
-        <h2 className={p.title}>{title}</h2>
+        <h2>{title}</h2>
         <p className={p.small}>No days are in this selection.</p>
       </section>
     );
@@ -168,7 +167,7 @@ export function Daily({
   return (
     <section className={p.panel}>
       <div className={c.head}>
-        <h2 className={p.title}>{title}</h2>
+        <h2>{title}</h2>
         <p className={c.range}>
           {first} to {last}
         </p>
@@ -191,7 +190,7 @@ export function Daily({
         <p className={c.reading} aria-hidden="true">
           {inspected && (
             <>
-              <span className={c.readDay}>
+              <span>
                 {longDay.format(new Date(inspected.day))}, {reportDay(inspected.day)}
               </span>
               {inspected.status === "available" ? (
@@ -311,9 +310,7 @@ export function Daily({
               >
                 {g.twoLine ? (
                   <>
-                    <tspan x={x} className={c.weekday}>
-                      {shortDay.format(new Date(row.day))}
-                    </tspan>
+                    <tspan x={x}>{shortDay.format(new Date(row.day))}</tspan>
                     <tspan x={x} dy={g.line}>
                       {calendar(row.day)}
                     </tspan>
@@ -337,10 +334,7 @@ export function Daily({
         </ul>
       )}
       <details className={c.details} open={expanded}>
-        <summary aria-controls={id}>
-          <TableProperties aria-hidden size={20} />
-          Daily values and gaps <ChevronDown aria-hidden size={18} className={c.chevron} />
-        </summary>
+        <summary aria-controls={id}>Daily values and gaps</summary>
         <table id={id} className={c.table}>
           <caption>
             {metricName(metric)}, daily fictional summaries in {zone}

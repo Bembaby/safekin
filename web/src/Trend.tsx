@@ -1,7 +1,6 @@
-import { useState, type CSSProperties, type PointerEvent } from "react";
-import { ChartColumn, Table2 } from "lucide-react";
+import { useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { type Days, type Metric, compare, dateAt, format, labels, source } from "./health";
-import { Step } from "./Art";
+import { Weeks } from "./Weeks";
 
 type Vars = CSSProperties & Record<`--${string}`, number | string>;
 
@@ -22,10 +21,13 @@ export function Trend({
   days,
   metric,
   defaultRange = 7,
+  lead,
 }: {
   days: Days;
   metric: Metric;
   defaultRange?: number;
+  /** Readings shown beside the chart, such as the latest day on Home. */
+  lead?: ReactNode;
 }) {
   const [table, showTable] = useState(false);
   const [range, setRange] = useState(defaultRange);
@@ -78,62 +80,68 @@ export function Trend({
     }
     return i % 7 === 0 ? dateAt(i) : "";
   }
+  const inspect = (index: number) => {
+    // A day outside the plotted range opens all five weeks first.
+    if (index < start) setRange(35);
+    setHover(undefined);
+    setPick(index);
+  };
   return (
-    <section className="panel trend">
-      <div className="trendHead">
-        <h2>Daily {name}</h2>
-        <div className="row tools">
-          <select aria-label="Date range" value={range} onChange={(e) => setRange(+e.target.value)}>
-            {[7, 14, 30, 35].map((r) => (
-              <option key={r} value={r}>
-                Last {r} days
-              </option>
-            ))}
-          </select>
-          <button className="outline" onClick={() => showTable(!table)}>
-            {table ? <ChartColumn /> : <Table2 />}
-            {table ? "Chart" : "Table"}
-          </button>
-        </div>
-      </div>
-      <p className="minor coverage">
-        {dateAt(start)} to Dec 7, 2026 · {n} of {range} days recorded
-      </p>
-      {table ? (
-        <div
-          className="tableWrap"
-          tabIndex={0}
-          role="region"
-          aria-label={labels[metric] + " table"}
-        >
-          <table>
-            <caption>
-              {labels[metric]} by date · {source(metric)}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Date</th>
-                <th scope="col">{metric === "steps" ? "Steps" : "Duration"}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map(({ v, i }) => (
-                <tr key={i} className={v === null ? "open" : undefined}>
-                  <th scope="row">{dateAt(i, true)}</th>
-                  <td>{format(v, metric)}</td>
-                </tr>
+    <section className={"trend" + (lead ? " led" : "")}>
+      {lead && <div className="lead">{lead}</div>}
+      <div className="daily">
+        <div className="trendHead">
+          <h2>Daily {name}</h2>
+          <div className="tools">
+            <select
+              aria-label="Date range"
+              value={range}
+              onChange={(e) => setRange(+e.target.value)}
+            >
+              {[7, 14, 30, 35].map((r) => (
+                <option key={r} value={r}>
+                  Last {r} days
+                </option>
               ))}
-            </tbody>
-          </table>
+            </select>
+            <button className="outline" onClick={() => showTable(!table)}>
+              {table ? "Chart" : "Table"}
+            </button>
+          </div>
         </div>
-      ) : (
-        <>
+        {table ? (
+          <div
+            className="tableWrap"
+            tabIndex={0}
+            role="region"
+            aria-label={labels[metric] + " table"}
+          >
+            <table>
+              <caption>
+                {labels[metric]} by date · {source(metric)}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">{metric === "steps" ? "Steps" : "Duration"}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {items.map(({ v, i }) => (
+                  <tr key={i} className={v === null ? "open" : undefined}>
+                    <th scope="row">{dateAt(i, true)}</th>
+                    <td>{format(v, metric)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
           <div className={"chart span" + range}>
             <p className="readout" aria-hidden="true">
               <span className="when">{dateAt(shown, true)}</span>
               <strong>{day === null ? "No record" : format(day, metric)}</strong>
               {day !== null && metric === "steps" && <span className="unit">steps</span>}
-              <span className="window">{shown >= 28 ? "Last 7 days" : "Prior 28 days"}</span>
             </p>
             <div className="frame">
               <div className="yaxis" aria-hidden="true">
@@ -150,29 +158,10 @@ export function Trend({
                 onPointerLeave={() => setHover(undefined)}
                 onPointerDown={(e) => setPick(locate(e))}
               >
+                {cut > 0 && <span className="band" style={{ left: cut + "%" }} />}
                 {ticks.map((t) => (
                   <span key={t} className="grid" style={{ bottom: height(t) }} />
                 ))}
-                {cut > 0 && (
-                  <span className="band" style={{ left: cut + "%" }}>
-                    <i>Last 7 days</i>
-                  </span>
-                )}
-                {earlier.median !== null && (
-                  <span
-                    className={"median prior" + (cut > 0 ? "" : " reference")}
-                    style={{
-                      bottom: height(earlier.median),
-                      right: cut > 0 ? 100 - cut + "%" : 0,
-                    }}
-                  />
-                )}
-                {recent.median !== null && (
-                  <span
-                    className="median recent"
-                    style={{ bottom: height(recent.median), left: cut + "%" }}
-                  />
-                )}
                 <div className="cols">
                   {items.map(({ v, i }, k) => (
                     <div
@@ -189,13 +178,28 @@ export function Trend({
                         <span className="bar" style={{ height: height(v), "--n": k } as Vars} />
                       )}
                       {range === 7 && (
-                        <b style={{ bottom: v === null ? "40%" : height(v) }}>
+                        <b style={{ bottom: v === null ? 0 : height(v) }}>
                           {v === null ? "No record" : format(v, metric)}
                         </b>
                       )}
                     </div>
                   ))}
                 </div>
+                {earlier.median !== null && (
+                  <span
+                    className="median prior"
+                    style={{
+                      bottom: height(earlier.median),
+                      right: cut > 0 ? 100 - cut + "%" : 0,
+                    }}
+                  />
+                )}
+                {recent.median !== null && (
+                  <span
+                    className="median recent"
+                    style={{ bottom: height(recent.median), left: cut + "%" }}
+                  />
+                )}
               </div>
               <div className="xaxis" aria-hidden="true">
                 {items.map(({ i }) => (
@@ -219,33 +223,22 @@ export function Trend({
               />
             </div>
           </div>
-          <ul className="sr">
-            {items.map(({ v, i }) => (
-              <li key={i}>
-                {dateAt(i, true)}, {format(v, metric)}{" "}
-                {v !== null && metric === "steps" ? "steps" : ""}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {missing.length > 0 && (
-        <p className="gapNote">
-          <span className="hatch" aria-hidden="true" />
-          No record on {missing.map((o) => dateAt(o.i)).join(", ")}. Gaps are excluded.
+        )}
+        <p className="minor coverage">
+          {dateAt(start)} to Dec 7, 2026 · {n} of {range} days recorded.{" "}
+          {missing.length > 0 && (
+            <>No record on {missing.map((o) => dateAt(o.i)).join(", ")}. Gaps are excluded.</>
+          )}
         </p>
-      )}
-      <p className="minor">
-        {source(metric)} · America/
-        <wbr />
-        New_York
-      </p>
+        <p className="minor">
+          {source(metric)} · America/
+          <wbr />
+          New_York
+        </p>
+      </div>
       <dl className="compare">
-        <div>
-          <dt>
-            <span className="key recent" aria-hidden="true" />
-            7-day median
-          </dt>
+        <div className="recent">
+          <dt>7-day median</dt>
           <dd>
             <strong>
               {recent.median === null ? "Unavailable" : format(recent.median, metric)}
@@ -253,11 +246,8 @@ export function Trend({
             <span>{recent.count} of 7 days</span>
           </dd>
         </div>
-        <div>
-          <dt>
-            <span className="key prior" aria-hidden="true" />
-            Prior 28 days
-          </dt>
+        <div className="prior">
+          <dt>Prior 28 days</dt>
           <dd>
             <strong>
               {earlier.median === null ? "Unavailable" : format(earlier.median, metric)}
@@ -265,10 +255,9 @@ export function Trend({
             <span>{earlier.count} of 28 days</span>
           </dd>
         </div>
-        <div className="change">
+        <div>
           <dt>Change</dt>
           <dd>
-            <Step change={diff} />
             <strong>
               {diff === null ? "Withheld" : percent === null ? diff + " " + unit : percent + "%"}
             </strong>
@@ -283,9 +272,7 @@ export function Trend({
           </dd>
         </div>
       </dl>
-      <p className="minor">
-        Dec 1 to 7 compared with Nov 3 to 30. Requires 5 of 7 and 20 of 28 days.
-      </p>
+      <Weeks days={days} metric={metric} shown={shown} inspect={inspect} />
     </section>
   );
 }

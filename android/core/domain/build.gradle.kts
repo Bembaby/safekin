@@ -32,7 +32,13 @@ val verifyDomainCoverage =
         inputs.file(report)
         doLast {
             val calculationFiles =
-                setOf("Comparison.kt", "DailyRules.kt", "Measurements.kt", "Visit.kt")
+                setOf(
+                    "Comparison.kt",
+                    "DailyRules.kt",
+                    "Measurements.kt",
+                    "Visit.kt",
+                    "Wearable.kt",
+                )
             val parser =
                 DocumentBuilderFactory.newInstance().apply {
                     setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)

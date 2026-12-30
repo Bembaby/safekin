@@ -2,7 +2,7 @@ package dev.safekin.publisher
 
 import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.material3.Text
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,9 +11,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.safekin.client.DailySource
+import dev.safekin.designsystem.Action
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.Title
 import dev.safekin.domain.Access
 import dev.safekin.domain.Metric
 import dev.safekin.healthconnect.AccessRequest
@@ -51,31 +53,31 @@ internal object SenderBuild {
         val request = rememberLauncherForActivityResult(AccessRequest.contract()) { asked++ }
         LaunchedEffect(asked) { access = store.access() }
 
-        Text("Phone records", fontWeight = FontWeight.SemiBold)
+        Title("Phone records")
         val current = access
         val missing = wanted - current?.granted.orEmpty()
         when {
-            current == null -> Text("Checking Health Connect.")
+            current == null -> Info("Checking Health Connect.")
 
-            !current.available -> Text("Health Connect is unavailable on this emulator.")
+            !current.available -> Info("Health Connect is unavailable on this emulator.")
 
-            wanted.isEmpty() -> Text("Choose at least one summary.")
+            wanted.isEmpty() -> Info("Choose at least one summary.")
 
             missing.isNotEmpty() -> {
                 val names = missing.joinToString(" and ") { it.title.lowercase() }
-                Text(
+                Info(
                     "Health Connect has not allowed this app to read $names. SafeKin only reads. It never writes to Health Connect."
                 )
-                Action("Allow in Health Connect", enabled, true) {
+                Action("Allow in Health Connect", enabled) {
                     request.launch(missing.map(AccessRequest::read).toSet())
                 }
             }
 
             else -> {
-                Text(
+                Info(
                     "Read the chosen categories now. Daily values are computed on this emulator. Nothing is sent until you approve a caregiver browser."
                 )
-                Action("Read phone records", enabled, true) {
+                Action("Read phone records", enabled) {
                     model.read(steps, sleep, days) { store.import(wanted) }
                 }
             }
@@ -95,18 +97,19 @@ private val label = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US)
 @Composable
 private fun Days(review: Review, today: LocalDate) {
     val values = review.planned.associateBy { it.metric() to it.day() }
-    Text("Days that would be sent", fontWeight = FontWeight.SemiBold)
-    Text(
+    Title("Days that would be sent")
+    Info(
         "${review.planned.size} values. A day marked no usable value is not sent and stays empty for the caregiver. Values are read again when the delivery is prepared."
     )
     for (n in review.days downTo 1) {
+        HorizontalDivider()
         val day = today.minusDays(n.toLong())
         val parts =
             listOfNotNull(
                 "steps".takeIf { review.steps },
                 "sleep".takeIf { review.sleep }
             ).joinToString(". ") { describe(it, values[it to day]?.value()) }
-        Text("${label.format(day)}. $parts")
+        Info("${label.format(day)}. $parts")
     }
 }
 

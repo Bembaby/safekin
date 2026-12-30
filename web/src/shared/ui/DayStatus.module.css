@@ -1,13 +1,13 @@
-/* Status marks for one reporting day. Each status keeps a distinct shape for color-independent reading. */
+/* Status marks for one reporting day. Each keeps its own shape, so color is never the only cue. */
 .glyph {
+  flex: none;
   width: 1.05em;
   height: 1.05em;
-  flex: none;
   overflow: visible;
   vertical-align: -0.16em;
 }
 .total {
-  fill: var(--main);
+  fill: var(--pen);
 }
 .zero,
 .missing,
@@ -15,28 +15,20 @@
 .withdrawn,
 .invalid {
   fill: none;
-  stroke-width: 1.9;
+  stroke: var(--soft);
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .zero {
-  fill: var(--card);
-  stroke: var(--main);
-  stroke-width: 2;
-}
-.missing {
-  stroke: var(--warn);
-  stroke-width: 2.2;
-}
-.waiting,
-.withdrawn {
-  stroke: var(--soft);
+  fill: var(--page);
+  stroke: var(--pen);
 }
 .invalid {
-  stroke: var(--danger);
+  stroke: var(--alert);
 }
 .plate {
-  fill: var(--card);
+  fill: var(--page);
 }
 @media (forced-colors: active) {
   .total {

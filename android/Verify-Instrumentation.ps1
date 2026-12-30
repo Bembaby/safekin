@@ -62,7 +62,7 @@ function Test-PrivateInstall {
     }
     if ($attempt -eq 6) {throw 'The permission-free start action was not available.'}
     & "$PSScriptRoot\Test-PrivatePolicy.ps1" -Variant Standalone
-    Write-Host "$name private APK digest, first launch and five ungranted Health Connect permissions passed."
+    Write-Host "$name private APK digest, first launch and ungranted Health Connect permissions passed."
 }
 
 function Test-SafeKinPackage([string]$App, [int]$Minimum) {
@@ -221,11 +221,11 @@ function Invoke-CheckEmulator([bool]$Watch, [string]$Stage = '') {
         } else {
             if ($Scope -in @('All','Imports')) {
                 Install-CheckArtifact 'core\data\build\outputs\apk\androidTest\debug\data-debug-androidTest.apk'
-                Test-SafeKinPackage 'dev.safekin.data' 13
+                Test-SafeKinPackage 'dev.safekin.data' 16
             }
             if ($Scope -in @('All','Journal')) {
                 Install-CheckArtifact 'core\database\build\outputs\apk\androidTest\debug\database-debug-androidTest.apk'
-                Test-SafeKinPackage 'dev.safekin.database' 9
+                Test-SafeKinPackage 'dev.safekin.database' 12
                 Install-CheckArtifact 'core\link\build\outputs\apk\androidTest\debug\link-debug-androidTest.apk'
                 Test-SafeKinPackage 'dev.safekin.link' 2
             }
@@ -234,7 +234,7 @@ function Invoke-CheckEmulator([bool]$Watch, [string]$Stage = '') {
                 Test-SafeKinPackage 'dev.safekin.security' 3
                 Install-CheckArtifact 'phone\build\outputs\apk\lab\debug\phone-lab-debug.apk'
                 Install-CheckArtifact 'phone\build\outputs\apk\androidTest\lab\debug\phone-lab-debug-androidTest.apk'
-                Test-SafeKinPackage 'dev.safekin.trial' 8
+                Test-SafeKinPackage 'dev.safekin.trial' 10
             }
             if ($Scope -in @('All','Phone','Local')) {
                 Install-CheckArtifact 'phone\build\outputs\apk\device\debug\phone-device-debug.apk'

@@ -17,7 +17,12 @@ import dev.safekin.domain.Pulse
 import dev.safekin.domain.Reading
 import dev.safekin.domain.Recording
 import dev.safekin.domain.Retention
+import dev.safekin.domain.Sample
+import dev.safekin.domain.SampleSource
+import dev.safekin.domain.SampleStats
 import dev.safekin.domain.Selection
+import dev.safekin.domain.SleepDetail
+import dev.safekin.domain.SleepPhase
 import dev.safekin.domain.Source
 import dev.safekin.domain.Stage
 import dev.safekin.domain.Template
@@ -109,6 +114,7 @@ private fun Selection.json() = JSONObject()
     .put("age", age?.toString())
     .put("compare", compare)
     .put("detail", detail)
+    .put("stageSummary", stageSummary)
     .toString()
 
 private fun readSelection(json: JSONObject) = Selection(
@@ -121,7 +127,8 @@ private fun readSelection(json: JSONObject) = Selection(
     json.getString("name"),
     json.optional("age")?.toInt(),
     json.getBoolean("compare"),
-    json.getBoolean("detail")
+    json.getBoolean("detail"),
+    json.optBoolean("stageSummary", json.getBoolean("detail"))
 )
 
 internal fun CheckpointRow.model() = ImportState(
@@ -166,7 +173,11 @@ internal fun Reading.entity(
     )
 }
 
-internal fun RecordRow.model(pulses: List<PulseRow>, stages: List<StageRow>): Reading = Reading(
+internal fun RecordRow.model(
+    pulses: List<PulseRow>,
+    stages: List<StageRow>,
+    samples: List<SampleRow>
+): Reading = Reading(
     sourceId,
     metric,
     Source(writer, method, device, context),
@@ -178,7 +189,57 @@ internal fun RecordRow.model(pulses: List<PulseRow>, stages: List<StageRow>): Re
     modified?.instant(),
     steps,
     pulses.map { Pulse(it.at.instant(), it.bpm) },
-    stages.map { Stage(it.start.instant(), it.end.instant(), it.phase) }
+    stages.map { Stage(it.start.instant(), it.end.instant(), it.phase) },
+    samples.map { Sample(it.at.instant(), it.value, it.diastolic, it.qualifier, it.baselineC) }
+)
+
+private fun SleepDetail.json() = JSONObject()
+    .put("issue", issue?.name)
+    .put("unclassified", unclassified)
+    .put("seconds", JSONObject(seconds.mapKeys { it.key.name }))
+
+private fun JSONObject.sleepDetail(): SleepDetail {
+    val totals = getJSONObject("seconds")
+    return SleepDetail(
+        SleepPhase.entries.filter { totals.has(it.name) }.associateWith { totals.getLong(it.name) },
+        optional("unclassified")?.toLong(),
+        optional("issue")?.let(Issue::valueOf)
+    )
+}
+
+private fun SampleStats.json() = JSONObject()
+    .put("writer", source.origin.writer)
+    .put("device", source.origin.device)
+    .put("method", source.origin.method.name)
+    .put("context", source.origin.context.name)
+    .put("qualifier", source.qualifier)
+    .put("baseline", source.baselineC)
+    .put("count", count)
+    .put("latest", latest)
+    .put("diastolic", diastolic)
+    .put("low", low)
+    .put("median", median)
+    .put("high", high)
+
+// Kept in group order but stored separately so expiry can remove precise times in one update.
+private fun SampleStats.times() = JSONObject()
+    .put("first", requireNotNull(first).toString())
+    .put("last", requireNotNull(last).toString())
+
+private fun JSONObject.sampleStats(times: JSONObject?) = SampleStats(
+    SampleSource(
+        Source(
+            getString("writer"),
+            Recording.valueOf(getString("method")),
+            optional("device"),
+            Context.valueOf(getString("context"))
+        ),
+        optional("qualifier"),
+        optional("baseline")?.toDouble()
+    ),
+    getInt("count"), times?.getString("first")?.instant(), times?.getString("last")?.instant(),
+    getDouble("latest"), optional("diastolic")?.toDouble(), optional("low")?.toDouble(),
+    optional("median")?.toDouble(), optional("high")?.toDouble()
 )
 
 private fun HeartStats.json() = JSONObject()
@@ -221,7 +282,12 @@ internal fun Day.entity(state: DayRow, now: Instant) = SummaryRow(
     now.toString(),
     normalization,
     rule,
-    eligibility
+    eligibility,
+    sleepDetail?.json()?.toString(),
+    readings.takeIf { it.isNotEmpty() }?.let { JSONArray(it.map(SampleStats::json)).toString() },
+    readings.takeIf { it.isNotEmpty() && !detailExpired }?.let {
+        JSONArray(it.map(SampleStats::times)).toString()
+    }
 )
 
 internal fun DayRow.model(row: SummaryRow?): Day {
@@ -239,7 +305,14 @@ internal fun DayRow.model(row: SummaryRow?): Day {
         row.expired,
         row.normalization,
         row.calculation,
-        row.eligibility
+        row.eligibility,
+        row.stageTotals?.let { JSONObject(it).sleepDetail() },
+        row.sampleGroups?.let {
+            val times = row.sampleTimes?.let(::JSONArray)
+            JSONArray(it).objects().mapIndexed { index, group ->
+                group.sampleStats(times?.getJSONObject(index))
+            }
+        }.orEmpty()
     )
 }
 

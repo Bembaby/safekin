@@ -8,8 +8,12 @@ import dev.safekin.domain.Metric
 import dev.safekin.domain.OriginGroup
 import dev.safekin.domain.Recording
 import dev.safekin.domain.RefreshStatus
+import dev.safekin.domain.SampleSource
+import dev.safekin.domain.SampleStats
+import dev.safekin.domain.Shape
+import dev.safekin.domain.SleepDetail
+import dev.safekin.domain.SleepPhase
 import dev.safekin.domain.Visit
-import dev.safekin.domain.stages
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -56,18 +60,52 @@ private fun Metric.policy() = when (this) {
     Metric.STEPS -> "Combined total. Phone steps may be included."
     Metric.SLEEP -> "Session time by end date, including any awake time."
     Metric.HEART -> "Timed samples. Gaps do not establish wear time."
+    else -> description
+}
+
+private fun Double.measurement() = java.text.NumberFormat.getNumberInstance(Locale.US)
+    .apply { maximumFractionDigits = 3 }.format(this)
+
+private fun SampleStats.lastValue() = latest.measurement() +
+    diastolic?.let { "/${it.measurement()}" }.orEmpty()
+
+private fun SampleStats.rangeText(): String {
+    val first = low ?: return "n/a"
+    val last = high ?: return "n/a"
+    if (count == 1) return "n/a"
+    return if (first == last) {
+        first.measurement()
+    } else {
+        "${first.measurement()} to ${last.measurement()}"
+    }
+}
+
+private fun Long?.elapsedTime(): String {
+    val seconds = this ?: return "n/a"
+    return String.format(Locale.US, "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
+}
+
+private fun SleepDetail.stageLine(): String = when {
+    issue != null -> "Stage times conflict. Totals withheld."
+
+    !hasStages -> "No stage estimates recorded."
+
+    else -> durations.joinToString("   /   ") { (name, seconds) ->
+        "$name ${Metric.SLEEP.reportValue(seconds)}"
+    }
 }
 
 private fun VisitLayout.metric(visit: Visit, metric: Metric) {
     val days = visit.days.filter { it.metric == metric }
     val check = visit.imports[metric]
     val result = visit.comparisons[metric]
-    val recorded = days.count { it.total != null || it.heart.isNotEmpty() }
+    val recorded = days.count { it.recorded }
+    val dates = if (days.size == 1) "1 date" else "${days.size} dates"
     val missing = days.count { it.reason == Issue.MISSING }
     val expired = days.count { it.detailExpired }
-    val last = days.lastOrNull { it.total != null || it.heart.isNotEmpty() }
+    val last = days.lastOrNull { it.recorded }
     heading(
-        "${metric.title}   /   $recorded of ${days.size} dates recorded",
+        "${metric.title}   /   $recorded of $dates recorded",
         if (result != null) 99 else 53
     )
     if (result != null) {
@@ -122,7 +160,14 @@ private fun VisitLayout.metric(visit: Visit, metric: Metric) {
         )
     } else if (last != null) {
         val value =
-            if (metric == Metric.HEART) {
+            if (last.readings.size > 1 && last.detailExpired) {
+                "${last.readings.size} source groups. Reading times expired."
+            } else if (last.readings.isNotEmpty()) {
+                val group = last.readings.maxBy { it.last ?: Instant.MIN }
+                val count = if (group.count == 1) "1 reading" else "${group.count} readings"
+                val groups = if (last.readings.size > 1) " in the latest source group" else ""
+                "Latest ${group.lastValue()} ${metric.unit}   /   $count$groups"
+            } else if (metric == Metric.HEART) {
                 val group = last.heart.first()
                 "${group.low} to ${group.high} bpm, ${group.count} samples" +
                     if (last.heart.size > 1) " in the first of ${last.heart.size} groups" else ""
@@ -135,10 +180,32 @@ private fun VisitLayout.metric(visit: Visit, metric: Metric) {
             strong = true
         )
     }
-    paragraph(
-        "${metric.policy()} $missing missing dates. $expired dates with expired detail.",
-        small = true
-    )
+    if (metric == Metric.SLEEP && visit.selection.stageSummary) {
+        val measured = days.count { it.sleepDetail?.hasSpecificStages == true }
+        paragraph(
+            "Estimated sleep stages on $measured of $dates " +
+                "(light, deep or REM). No apnea assessment.",
+            strong = true
+        )
+        if (last != null) {
+            val summary = when {
+                last.detailExpired -> "Stage detail expired."
+                else -> last.sleepDetail?.stageLine() ?: "Stage breakdown unavailable."
+            }
+            paragraph("${last.date.format(dateOnly)}   $summary", small = true)
+        }
+    }
+    val gaps = when (missing) {
+        0 -> ""
+        1 -> " 1 missing date."
+        else -> " $missing missing dates."
+    }
+    val expiry = when (expired) {
+        0 -> ""
+        1 -> " Detail expired for 1 date."
+        else -> " Detail expired for $expired dates."
+    }
+    paragraph("${metric.policy()}$gaps$expiry", small = true)
     paragraph(
         "Last import ${visit.time(check?.completed)}. Latest source end " +
             "${check?.latestInRange?.let { visit.time(it) } ?: "not shown for these dates"}." +
@@ -188,7 +255,8 @@ private fun VisitLayout.context(visit: Visit) {
 
 private fun VisitLayout.daily(visit: Visit, metric: Metric) {
     val days = visit.days.filter { it.metric == metric }
-    appendixSection("${metric.title} by day")
+    val shortTable = metric.shape != Shape.CORE && days.sumOf { maxOf(1, it.readings.size) } <= 7
+    appendixSection("${metric.title} by day", if (shortTable) 300 else 175)
     paragraph(metric.policy())
     paragraph(
         "Rule v${Day.CALCULATION}. A gap is not zero. Today is provisional. An asterisk means retained detail expired.",
@@ -196,7 +264,50 @@ private fun VisitLayout.daily(visit: Visit, metric: Metric) {
     )
     val origins = linkedMapOf<Any, Int>()
     fun ref(value: Any) = "S" + origins.getOrPut(value) { origins.size + 1 }
-    if (metric == Metric.HEART) {
+    if (metric.shape != Shape.CORE) {
+        val statsNote = if (metric == Metric.BLOOD_PRESSURE) {
+            "Each value is a recorded pair."
+        } else {
+            "Median and range require at least two readings."
+        }
+        paragraph(
+            "Values in ${metric.unit}. Each group uses one source and method. $statsNote",
+            small = true
+        )
+        val records = days.flatMap { day ->
+            if (day.readings.isEmpty()) {
+                listOf(
+                    listOf(
+                        day.date.toString(),
+                        "n/a",
+                        "n/a",
+                        "n/a",
+                        "n/a",
+                        "n/a",
+                        day.reason.display()
+                    )
+                )
+            } else {
+                day.readings.map { g ->
+                    listOf(
+                        day.date.toString(),
+                        ref(g.source),
+                        g.count.toString(),
+                        g.lastValue(),
+                        g.median?.takeIf { g.count > 1 }?.measurement() ?: "n/a",
+                        g.rangeText(),
+                        day.reason.display() + if (day.detailExpired) "*" else ""
+                    )
+                }
+            }
+        }
+        table(
+            listOf("Date", "Group", "Count", "Latest", "Median", "Range", "Status"),
+            listOf(15, 9, 9, 15, 12, 21, 19),
+            records,
+            hasSourceKey = origins.isNotEmpty()
+        )
+    } else if (metric == Metric.HEART) {
         val records = days.flatMap { day ->
             if (day.heart.isEmpty()) {
                 listOf(
@@ -223,14 +334,18 @@ private fun VisitLayout.daily(visit: Visit, metric: Metric) {
         )
     } else {
         val max = days.mapNotNull { it.total }.maxOrNull()?.coerceAtLeast(1) ?: 1L
-        paragraph(
-            "Bar scale   0 to ${max.amount()} ${metric.unit}. Read the numerical column for exact values.",
-            small = true
-        )
+        val sleep = metric == Metric.SLEEP
+        val scale = if (sleep) max.elapsedTime() else "${max.amount()} ${metric.unit}"
+        val units = if (sleep) {
+            "Durations use hours, minutes and seconds."
+        } else {
+            "Read the numerical column for exact values."
+        }
+        paragraph("Bar scale   0 to $scale. $units", small = true)
         table(
             listOf(
                 "Date",
-                metric.unit.replaceFirstChar { it.uppercase() },
+                if (sleep) "Duration" else metric.unit.replaceFirstChar { it.uppercase() },
                 "Source",
                 "Status",
                 "Usable"
@@ -239,7 +354,7 @@ private fun VisitLayout.daily(visit: Visit, metric: Metric) {
             days.map { day ->
                 listOf(
                     day.date.toString(),
-                    day.total?.amount() ?: "n/a",
+                    if (sleep) day.total.elapsedTime() else day.total?.amount() ?: "n/a",
                     if (day.sources.isEmpty()) "n/a" else ref(day.sources),
                     day.reason.display() + if (day.detailExpired) "*" else "",
                     if (day.usable) "Yes" else "No"
@@ -253,10 +368,70 @@ private fun VisitLayout.daily(visit: Visit, metric: Metric) {
         val text =
             when (source) {
                 is OriginGroup -> "${source.writer}, ${source.method}, ${source.context}"
+
+                is SampleSource -> listOfNotNull(
+                    source.origin.writer,
+                    source.origin.device,
+                    source.origin.method.name,
+                    source.qualifier?.replace('_', ' '),
+                    source.baselineC?.let {
+                        "baseline ${it.measurement()} °C"
+                    }
+                ).joinToString(", ")
+
                 is Set<*> -> source.joinToString(", ") { it.toString().substringBefore('|') }
+
                 else -> error("Unexpected origin")
             }
         paragraph("S$number   $text", small = true)
+    }
+    if (metric == Metric.SLEEP && visit.selection.stageSummary) {
+        stageTable(days)
+    }
+}
+
+private fun VisitLayout.stageTable(days: List<Day>) {
+    heading("Estimated sleep stages by end date", reserve = 88)
+    paragraph(
+        "Durations use hours, minutes and seconds. Unclassified time includes gaps and unknown " +
+            "stages. A missing stage has no reported duration.",
+        small = true
+    )
+    table(
+        listOf("Date", "Light", "Deep", "REM", "Awake", "Unclassified", "Stage status"),
+        listOf(15, 11, 11, 11, 11, 15, 26),
+        days.map { day ->
+            val detail = day.sleepDetail.takeUnless { day.detailExpired }
+            val times = detail?.seconds
+            val status = when {
+                day.detailExpired -> "Stage detail expired"
+                detail == null -> day.reason?.display() ?: "Unavailable"
+                detail.issue != null -> "Stage times conflict"
+                !detail.hasStages -> "No stages recorded"
+                !detail.hasSpecificStages -> "No specific stages"
+                detail.unclassified != 0L -> "Partial"
+                else -> "Reported"
+            }
+            listOf(
+                day.date.toString(),
+                times?.get(SleepPhase.LIGHT).elapsedTime(),
+                times?.get(SleepPhase.DEEP).elapsedTime(),
+                times?.get(SleepPhase.REM).elapsedTime(),
+                times?.get(SleepPhase.AWAKE).elapsedTime(),
+                detail?.unclassified.elapsedTime(),
+                status
+            )
+        }
+    )
+    val other = listOf(SleepPhase.SLEEPING, SleepPhase.AWAKE_IN_BED, SleepPhase.OUT_OF_BED)
+    val extra = days.mapNotNull { day ->
+        val times = day.sleepDetail?.seconds ?: return@mapNotNull null
+        if (day.detailExpired || other.none { it in times }) return@mapNotNull null
+        listOf(day.date.toString()) + other.map { times[it].elapsedTime() }
+    }
+    if (extra.isNotEmpty()) {
+        heading("Other reported states", reserve = 54)
+        table(listOf("Date") + other.map { it.label }, listOf(18, 34, 24, 24), extra)
     }
 }
 
@@ -282,7 +457,9 @@ private fun VisitLayout.observations(visit: Visit) {
             }
         val source = "Source   ${r.source.writer}"
         val timing =
-            if (r.metric == Metric.HEART) {
+            if (r.metric == Metric.HEART || r.metric.shape == Shape.SERIES ||
+                r.metric.shape == Shape.POINT
+            ) {
                 null
             } else {
                 "${r.start} to ${r.end}. Original offsets ${r.startOffset ?: "unknown"} and ${r.endOffset ?: "unknown"}."
@@ -295,6 +472,8 @@ private fun VisitLayout.observations(visit: Visit) {
                 Metric.SLEEP -> 32
 
                 Metric.HEART -> 42
+
+                else -> 32
             }
         val needed =
             paragraphHeight(source) +
@@ -304,15 +483,37 @@ private fun VisitLayout.observations(visit: Visit) {
         paragraph(source)
         timing?.let { paragraph(it, small = true) }
         r.steps?.let { paragraph("${it.amount()} interval steps") }
-        if (r.metric == Metric.SLEEP) {
-            val result = stages(r)
-            if (result.issue != null) {
+        if (r.metric == Metric.SLEEP && visit.selection.stageSummary) {
+            val result = requireNotNull(r.stageSummary)
+            if (r.stagesExpired) {
+                paragraph("Stage detail expired.")
+            } else if (result.issue != null) {
                 paragraph("Timing conflict. Stage totals withheld.")
+            } else if (!result.hasStages) {
+                paragraph("No stage estimates recorded.")
             } else {
                 paragraph("Unclassified seconds   ${result.unclassified}")
                 r.stages
                     .sortedBy { it.start }
-                    .forEach { paragraph("${it.start} to ${it.end}   ${it.type}", small = true) }
+                    .forEach {
+                        paragraph("${it.start} to ${it.end}   ${it.type.label}", small = true)
+                    }
+            }
+        }
+        if (r.samples.isNotEmpty()) {
+            if (r.samples.size > 3000) throw TooLarge()
+            for (sample in r.samples.sortedBy { it.at }) {
+                val value =
+                    sample.value.measurement() +
+                        sample.diastolic?.let { "/${it.measurement()}" }.orEmpty()
+                val methodNote = sample.qualifier?.replace('_', ' ').orEmpty()
+                val baseline = sample.baselineC?.let {
+                    " baseline ${it.measurement()} °C"
+                }.orEmpty()
+                paragraph(
+                    "${sample.at}   $value ${r.metric.unit}   $methodNote$baseline",
+                    small = true
+                )
             }
         }
         if (r.pulses.isNotEmpty()) {

@@ -20,7 +20,7 @@ Run [Check-PrivatePair.cmd](../../Check-PrivatePair.cmd). Use the folder printed
 | `SafeKin-Private-Phone.apk` | Android phone | 4 | Fresh install or in-place update of the private phone. Includes the optional watch receiver. |
 | `SafeKin-Private-Watch.apk` | Wear OS watch | 5 | The non-standalone companion. Requires the phone for setup and confirmation. |
 
-Both are **SafeKin Private 0.3.0-pilot**, signed with the original private phone identity under `dev.safekin.local.pilot`. The file roles matter because the ID is the same. Never install either file on the other device. Leave the signing directory, debug builds, emulator writer and lab sender on the PC.
+The original pair uses **SafeKin Private 0.3.0-pilot** on both devices. The updated phone source builds **0.3.1-pilot** with [additional readings](private-phone.md). The watch stays on **0.3.0-pilot** and still requests no sensor access. Both devices use the original private signing identity under `dev.safekin.local.pilot`. Keep the files on their intended devices. Leave the signing directory, debug builds, emulator writer and lab sender on the PC.
 
 ## Install the phone app
 

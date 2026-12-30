@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "source": "synthetic-combined-steps",
+  "zone": "America/New_York",
+  "effectiveDate": "2026-12-08",
+  "start": "2026-12-01",
+  "end": "2026-12-07",
+  "readings": [
+    { "date": "2026-12-01", "steps": 4100 },
+    { "date": "2026-12-01", "steps": 4100 }
+  ]
+}

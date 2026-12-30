@@ -10,6 +10,19 @@
 credentials.json
 secrets.json
 
+# Local Terraform state, plans and per-sandbox settings
+.terraform/
+terraform.tfstate.d/
+*.tfplan.*
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+*.tfbackend
+crash.log
+crash.*.log
+
 # Keep reports, database copies and their journals out of proposed changes.
 *.[pP][dD][fF]
 *.[cC][sS][vV]

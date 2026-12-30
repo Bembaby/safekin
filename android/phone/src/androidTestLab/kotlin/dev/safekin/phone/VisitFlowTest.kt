@@ -57,6 +57,31 @@ class VisitFlowTest {
     }
 
     @Test
+    fun reviewStageTotalsAndOneExtraMeasurementWithoutRawRecords() {
+        tap("Prepare visit report")
+        find("Include estimated sleep stages").assertIsOff()
+        tap("Template\nGeneral doctor visit")
+        tap("Sleep")
+        find("Include estimated sleep stages").assertIsOn()
+        tap("Choose sections and context")
+        find("Include retained detail").assertIsOff()
+        find("Blood oxygen").assertIsOff()
+        tap("Blood oxygen")
+        tap("Review selection")
+        find("Enter Visit Mode")
+        ui.onNodeWithText("Stage estimates on ", substring = true).assertExists()
+        ui.onNodeWithText("Blood oxygen").assertExists()
+        ui.onNodeWithText("Respiratory rate").assertDoesNotExist()
+        ui.onNodeWithText("Retained observations").assertDoesNotExist()
+        tap("Edit selection")
+        tap("Include estimated sleep stages")
+        tap("Review selection")
+        find("Enter Visit Mode")
+        ui.onNodeWithText("Stage estimates on ", substring = true).assertDoesNotExist()
+        ui.onNodeWithText("Unclassified", substring = true).assertDoesNotExist()
+    }
+
+    @Test
     fun reviewKeepsOnlyChosenNotesFromDifferentPages() {
         find("Your overview").assertExists()
         val repo = (ui.activity.application as SafeKin).history

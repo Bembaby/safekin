@@ -1,16 +1,4 @@
 import { useEffect, useState } from "react";
-import {
-  CircleAlert,
-  CircleCheck,
-  LogIn,
-  Monitor,
-  MonitorSmartphone,
-  ShieldOff,
-  Smartphone,
-  TriangleAlert,
-  UserRound,
-  UsersRound,
-} from "lucide-react";
 import { FamilyApi, RequestFailure, serviceReference, signInPath } from "../../core/api/client";
 import type { Device, Grant } from "../../core/api/schema";
 import { RequestReference } from "../../shared/ui/RequestReference";
@@ -100,13 +88,12 @@ export function Recovery({ api, close, account, current }: Props) {
     </div>
   );
   return (
-    <div className={`${r.recovery} ${p.surface}`}>
+    <div className={r.recovery}>
       <p className={p.lead}>
         Manage your own test account {shortId(account)}. Incoming health records are hidden here.
       </p>
       {status === "fresh" && (
         <div className={p.notice} role="alert">
-          <LogIn aria-hidden size={20} />
           <span className={p.body}>
             Sign in again for this action and review the request.{" "}
             <a href={signInPath}>Sign in again</a>
@@ -115,7 +102,6 @@ export function Recovery({ api, close, account, current }: Props) {
       )}
       {status === "error" && (
         <p className={p.notice} data-tone="error" role="alert">
-          <CircleAlert aria-hidden size={20} />
           <span className={p.body}>
             Account controls could not load. <RequestReference value={reference} />
           </span>
@@ -132,34 +118,27 @@ export function Recovery({ api, close, account, current }: Props) {
       )}
       {status === "done" && (
         <p className={p.notice} data-tone="ok" role="status">
-          <CircleCheck aria-hidden size={20} />
           The server confirmed the change.
         </p>
       )}
       {action ? (
-        <section className={`${p.panel} ${r.confirm}`}>
-          <div className={p.heading}>
-            <span className={p.tile} data-tone="alert">
-              <TriangleAlert aria-hidden size={24} />
-            </span>
-            <h2
-              tabIndex={-1}
-              className={p.title}
-              ref={(node) => {
-                if (node) node.focus();
-              }}
-            >
-              {action.label}?
-            </h2>
-          </div>
-          <p className={r.explain}>{action.explain}</p>
+        <section className={`${p.panel} ${p.tray} ${r.confirm}`}>
+          <h2
+            tabIndex={-1}
+
+            ref={(node) => {
+              if (node) node.focus();
+            }}
+          >
+            {action.label}?
+          </h2>
+          <p>{action.explain}</p>
           <p className={p.small}>
             Copies someone has already seen or saved cannot be recalled. Data on the phone stays
             separate.
           </p>
           {(status === "pending" || status === "failed") && (
             <p role="alert" className={p.notice} data-tone="error">
-              <CircleAlert aria-hidden size={20} />
               <span className={p.body}>
                 Pending. Your caregiver may still have access.
                 <RequestReference value={reference} />
@@ -190,13 +169,8 @@ export function Recovery({ api, close, account, current }: Props) {
       ) : (
         <>
           <div className={p.split}>
-            <section className={`${p.panel} ${r.list}`}>
-              <div className={p.heading}>
-                <span className={p.tile}>
-                  <MonitorSmartphone aria-hidden size={24} />
-                </span>
-                <h2 className={p.title}>Your devices</h2>
-              </div>
+            <section className={p.panel}>
+              <h2>Your devices</h2>
               <p className={p.small}>
                 Disabling a device signs this test account out across browsers. A replacement
                 requires a new approval.
@@ -207,13 +181,6 @@ export function Recovery({ api, close, account, current }: Props) {
                 <ul className={p.rows}>
                   {state.devices.map((d) => (
                     <li key={d.deviceId} className={r.item}>
-                      <span className={p.tile} data-tone="quiet">
-                        {d.type === "phone" ? (
-                          <Smartphone aria-hidden size={22} />
-                        ) : (
-                          <Monitor aria-hidden size={22} />
-                        )}
-                      </span>
                       <div className={r.text}>
                         <h3>
                           {current === d.deviceId
@@ -225,51 +192,39 @@ export function Recovery({ api, close, account, current }: Props) {
                         </h3>
                         <p className={p.meta}>Added {timeLabel(d.registeredAt)}</p>
                       </div>
-                      <div className={r.act}>
-                        {control({
-                          kind: "devices",
-                          id: d.deviceId,
-                          label: "Disable " + d.type,
-                          explain:
-                            d.type === "phone"
-                              ? "This removes your published summaries, approvals and phone registration."
-                              : "This ends access granted to this browser across all shared profiles.",
-                        })}
-                      </div>
+                      {control({
+                        kind: "devices",
+                        id: d.deviceId,
+                        label: "Disable " + d.type,
+                        explain:
+                          d.type === "phone"
+                            ? "This removes your published summaries, approvals and phone registration."
+                            : "This ends access granted to this browser across all shared profiles.",
+                      })}
                     </li>
                   ))}
                 </ul>
               )}
             </section>
-            <section className={`${p.panel} ${r.list}`}>
-              <div className={p.heading}>
-                <span className={p.tile}>
-                  <UsersRound aria-hidden size={24} />
-                </span>
-                <h2 className={p.title}>What you share</h2>
-              </div>
+            <section className={p.panel}>
+              <h2>What you share</h2>
               {waiting && placeholder}
               {state?.outgoing.length === 0 && <p>You have no outgoing grants.</p>}
               {state && state.outgoing.length > 0 && (
                 <ul className={p.rows}>
                   {state.outgoing.map((g) => (
                     <li key={g.grantId} className={r.item}>
-                      <span className={p.avatar} aria-hidden="true">
-                        <UserRound size={22} />
-                      </span>
                       <div className={r.text}>
                         <h3>Caregiver {shortId(g.recipientId)}</h3>
                         <p className={p.meta}>Expires {timeLabel(g.expiresAt)}</p>
                       </div>
-                      <div className={r.act}>
-                        {control({
-                          kind: "grants",
-                          id: g.grantId,
-                          label: "Revoke access",
-                          explain:
-                            "This ends sharing with caregiver " + shortId(g.recipientId) + " only.",
-                        })}
-                      </div>
+                      {control({
+                        kind: "grants",
+                        id: g.grantId,
+                        label: "Revoke access",
+                        explain:
+                          "This ends sharing with caregiver " + shortId(g.recipientId) + " only.",
+                      })}
                     </li>
                   ))}
                 </ul>
@@ -277,12 +232,7 @@ export function Recovery({ api, close, account, current }: Props) {
             </section>
           </div>
           <section className={`${p.panel} ${r.danger}`}>
-            <div className={p.heading}>
-              <span className={p.tile} data-tone="alert">
-                <ShieldOff aria-hidden size={24} />
-              </span>
-              <h2 className={p.title}>Recovery options</h2>
-            </div>
+            <h2>Recovery options</h2>
             <p className={p.small}>These controls are independent of your phone.</p>
             <ul className={p.rows}>
               {[stopPublishing, deleteAccount].map((option) => (

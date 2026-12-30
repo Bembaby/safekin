@@ -49,7 +49,10 @@ function Test-PrivateBinary([string]$File, [string]$Role, [string]$Pin) {
         'Standalone' {'--pilot'}
         default {throw 'Unknown private build role.'}
     }
-    & python.exe -B "$PSScriptRoot\..\tools\verify_android.py" $option $file | Out-Host
+    # Only a previously saved, pinned phone may use the earlier five-read manifest.
+    $compatibility = @()
+    if ($LocalFile -and $Role -ne 'PairedWatch') { $compatibility += '--allow-previous-phone' }
+    & python.exe -B "$PSScriptRoot\..\tools\verify_android.py" $option $file @compatibility | Out-Host
     if ($LASTEXITCODE -ne 0) {throw 'Signed APK boundary checks failed.'}
     Write-Host "$Role signature, alignment, permissions, components, backup and packaged code checks passed."
 }

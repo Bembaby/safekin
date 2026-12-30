@@ -5,6 +5,7 @@ import dev.safekin.database.Vault
 import dev.safekin.database.commit
 import dev.safekin.database.cursor
 import dev.safekin.database.inputs
+import dev.safekin.database.newlyClosed
 import dev.safekin.database.pending
 import dev.safekin.database.save
 import dev.safekin.database.scan
@@ -17,9 +18,11 @@ import dev.safekin.domain.Metric
 import dev.safekin.domain.Mutation
 import dev.safekin.domain.Period
 import dev.safekin.domain.RefreshStatus
+import dev.safekin.domain.Shape
 import dev.safekin.domain.heart
 import dev.safekin.domain.sleep
 import dev.safekin.domain.steps
+import dev.safekin.domain.summarizeSamples
 import java.time.Clock
 import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
@@ -80,7 +83,7 @@ class Refresh(private val vault: Vault, private val source: HealthPort, private 
         private suspend fun authorize() {
             currentCoroutineContext().ensureActive()
             val access = source.access()
-            if (!access.available) throw Unavailable()
+            if (!access.available || metric in access.unsupported) throw Unavailable()
             if (
                 metric !in access.granted ||
                 (background && !access.background) ||
@@ -196,7 +199,12 @@ class Refresh(private val vault: Vault, private val source: HealthPort, private 
         }
 
         private suspend fun rebuild(first: LocalDate) {
-            val requested = Period(first, today).dates
+            // An absent sample day is already a gap. Only changes and closing days need a write.
+            val requested = if (metric.shape == Shape.CORE) {
+                Period(first, today).dates
+            } else {
+                vault.newlyClosed(metric, today)
+            }
             val dirty = vault.pending(metric).toSet()
             val dates = (requested + dirty).distinct().filter { it <= today }
             for (day in dates) {
@@ -225,7 +233,9 @@ class Refresh(private val vault: Vault, private val source: HealthPort, private 
                         metric == Metric.SLEEP ->
                             sleep(day, inputs.inputs, profile.zone, today, inputs.writer)
 
-                        else -> heart(day, inputs.inputs, profile.zone, today)
+                        metric == Metric.HEART -> heart(day, inputs.inputs, profile.zone, today)
+
+                        else -> summarizeSamples(metric, day, inputs.inputs, profile.zone, today)
                     }
                 if (!vault.save(inputs, summary)) throw Repair()
             }

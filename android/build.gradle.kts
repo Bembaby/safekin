@@ -34,10 +34,11 @@ val verifyModuleBoundaries =
                     ":core:healthconnect" to setOf(":core:domain"),
                     ":core:link" to setOf(":checkin-contract"),
                     ":feature:reports" to setOf(":core:domain"),
-                    ":wear" to setOf(":checkin-contract", ":core:link"),
+                    ":wear" to setOf(":checkin-contract", ":core:link", ":core:designsystem"),
                     ":publisher" to
                         setOf(
                             ":family-client",
+                            ":core:designsystem",
                             ":core:domain",
                             ":core:data",
                             ":core:healthconnect",
@@ -49,6 +50,7 @@ val verifyModuleBoundaries =
                             ":core:data",
                             ":core:database",
                             ":core:security",
+                            ":core:designsystem",
                             ":feature:reports",
                             ":core:link",
                             ":core:healthconnect",

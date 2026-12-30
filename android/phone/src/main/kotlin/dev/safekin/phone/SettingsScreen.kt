@@ -5,6 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import dev.safekin.designsystem.Detail
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.Secondary
+import dev.safekin.designsystem.Section
+import dev.safekin.designsystem.Title
 import dev.safekin.domain.Category
 import dev.safekin.domain.Retention
 
@@ -16,14 +21,12 @@ fun SettingsScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) 
     var retention by remember { mutableStateOf<Pair<Category, Int?>?>(null) }
     var backfill by remember { mutableStateOf(false) }
     Title("Settings", true)
-    Panel {
-        Title("Display")
+    Section("Display") {
         Option("Theme", Theme.entries, s.theme, { it.name }, model::setTheme)
-        Info("Reporting zone · ${p.zone.id}. Saved dates keep this zone when you travel.")
+        Detail("Reporting zone: ${p.zone.id}. Saved dates keep this zone when you travel.")
     }
     if (EXAMPLE) {
-        Panel {
-            Title("Explore step data")
+        Section("Explore step data") {
             val options =
                 listOf(
                     "Original example",
@@ -43,8 +46,7 @@ fun SettingsScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) 
         Secondary("Import a longer period") { backfill = true }
     }
     if (history.sleepWriters.size > 1 || p.writer != null) {
-        Panel {
-            Title("Sleep source")
+        Section("Sleep source") {
             Option(
                 "Writer",
                 listOf(null) + history.sleepWriters,
@@ -54,8 +56,7 @@ fun SettingsScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) 
             )
         }
     }
-    Panel {
-        Title("Privacy and storage")
+    Section("Privacy and storage") {
         Info(
             "No account is connected. Records stay in the encrypted store on this phone. " +
                 if (EXAMPLE) {
@@ -65,6 +66,13 @@ fun SettingsScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) 
                 }
         )
         Info("Choose how long to keep each category. Shortening a period can remove older records.")
+        if (PRIVATE_READS) {
+            Detail(
+                "Stage times and individual readings expire with detail. " +
+                    "Daily summaries can keep the last reading or pressure pair for each day. " +
+                    "Shorten Daily summaries to remove them."
+            )
+        }
         Category.entries.forEach { category ->
             val policy = p.retention.getValue(category)
             Option(
@@ -81,7 +89,7 @@ fun SettingsScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) 
             ) {
                 if (it != policy.months) retention = category to it
             }
-            policy.applied?.let { Info("Retain from ${it.pretty()}") }
+            policy.applied?.let { Detail("Retain from ${it.pretty()}") }
         }
         Secondary(if (EXAMPLE) "Reset lab examples" else "Erase local history") { erase = true }
     }
@@ -98,7 +106,8 @@ fun SettingsScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) 
                     "This leaves Health Connect records and Android permissions unchanged."
                 },
             "Erase",
-            { erase = false }
+            { erase = false },
+            danger = true
         ) {
             erase = false
             model.erase()

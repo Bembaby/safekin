@@ -147,6 +147,16 @@ class WriterActivity : ComponentActivity() {
                                     at(2),
                                     at(4),
                                     SleepSessionRecord.STAGE_TYPE_DEEP
+                                ),
+                                SleepSessionRecord.Stage(
+                                    at(4),
+                                    at(5),
+                                    SleepSessionRecord.STAGE_TYPE_REM
+                                ),
+                                SleepSessionRecord.Stage(
+                                    at(5),
+                                    at(5).plusSeconds(600),
+                                    SleepSessionRecord.STAGE_TYPE_AWAKE
                                 )
                             )
                     )

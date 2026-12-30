@@ -61,7 +61,7 @@ class CsvTests {
                 age = 53
             )
         val visit = example(request, source = "=dangerous\twriter,\r\n")
-        for (schema in Dataset.entries) {
+        for (schema in Dataset.entries - Dataset.WEARABLE) {
             assertTrue(schema.available(visit))
             csv(visit, schema).use { file ->
                 assertEquals(file.bytes().size, file.size)
@@ -98,6 +98,8 @@ class CsvTests {
                     Dataset.STAGES -> assertTrue(file.text(2).contains("REM,STAGE,REPORTED"))
 
                     Dataset.ACTIVITY -> assertTrue(file.text(1).endsWith("MAY_OVERLAP"))
+
+                    Dataset.WEARABLE -> error("Optional measurements are off by default")
                 }
             }
         }

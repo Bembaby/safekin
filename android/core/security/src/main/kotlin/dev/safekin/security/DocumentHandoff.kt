@@ -18,6 +18,7 @@ private val csvNames =
         "blood_pressure.csv",
         "sleep_sessions.csv",
         "sleep_stages.csv",
+        "wearable.csv",
         "activity.csv"
     )
 

@@ -1,0 +1,9 @@
+<!-- The mark without its tile, scaled into the safe zone of an adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="1.9" android:scaleY="1.9" android:translateX="16" android:translateY="16">
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M9,8h22v3.2H9zM9,13.2h12v3.2H9zM25,13.2h6v3.2h-6zM9,18.4h22v3.2H9zM9,23.6h22v3.2H9z"/>
+        <path android:fillColor="#FFE34D" android:pathData="M9,28.8h22V32H9z"/>
+    </group>
+</vector>

@@ -8,19 +8,27 @@ The local walkthrough uses [synthetic observations](health-data.md#synthetic-acc
 
 ## Visual language
 
-Share named roles and behavior across Android Material 3, Wear Compose Material 3 and the React dashboard. Use native navigation and controls for each platform. Keep the Android tokens in `:core:designsystem` and matching web roles in CSS. Follow the system theme by default and offer light and dark preferences. Verify every foreground and background pair in each supported theme, including high contrast and forced colors.
+SafeKin looks like a home health log, filled in with a pen and marked with a highlighter. The page is the record. A gray tray is where someone does something. The highlighter means "look here": the current page, a pressed choice, the recent week or a selected day. It never reports a health status.
 
-| Role | Starting light theme | Use |
-| --- | --- | --- |
-| Primary | Deep teal `#075F58` | Primary actions, selected controls and links. Use white text on filled teal. |
-| Main text | Navy `#142F36` | Headings, measurements and body text. |
-| Secondary text | Slate `#435C62` | Dates, units, source and supporting text. Keep essential limits equally legible. |
-| Background and surface | Off-white `#F4F8F5` and white `#FFFFFF` | Group related information with headings and space. Add a visible boundary where needed. |
-| Feedback | Blue for information, amber for gaps, red for errors or destructive actions, green for completed operations, gray for secondary information | Pair color with text and a distinct shape or icon. A green confirmation describes an operation. It makes no statement about health. |
+Share named roles and behavior across Android Material 3, Wear Compose Material 3 and the React dashboard. Use native controls for each platform. The Android colors, type and icon live in [`:core:designsystem`](../../android/core/designsystem/src/main/kotlin/dev/safekin/designsystem/Palette.kt) and the web keeps the same values in [one token file](../../web/src/shared/ui/tokens.css). Change both together. Follow the system theme by default and offer light and dark preferences. Verify every foreground and background pair in each supported theme, including high contrast and forced colors.
 
-Use 4 and 8 dp spacing increments on Android and equivalent web spacing. Start with Roboto on Android and system fonts on the web. Use Material Symbols on Android and Lucide on the dashboard. Give actions accessible names matching their visible labels. Hide decorative icons from assistive technology. Apply subtle, optional motion and respect reduced-motion settings. Avoid automatic carousels, flashing effects, rewards and streaks.
+| Role | Light | Dark | Use |
+| --- | --- | --- | --- |
+| Page | `#FFFFFF` | `#15171C` | Recorded values and settings, under a rule. No cards. |
+| Tray | `#EEF1F6` | `#20242C` | Forms and choices. |
+| Ink | `#12161F` | `#F3F4F6` | Headings, measurements and body text. Figures are never blue, so they cannot be mistaken for links. |
+| Soft ink | `#4B5466` | `#B8BEC9` | Units, sources and supporting text. Keep essential limits equally legible. |
+| Pen | `#1C3FA8` | `#9DC0FF` | Bars, links and primary actions. The earlier period uses a lighter pen, `#6B82C4` or `#6583BD`. |
+| Highlighter | `#FFE34D` | `#FFE04A` | The current page or choice, always behind dark text. |
+| Alert | `#B3211C` | `#FF9F96` | Errors and destructive actions, always with words. |
 
-The two web entry points share a [window and sun mark](../../web/src/shared/ui/Identity.tsx) and match the browser bar to the selected theme. The walkthrough labels its fictional wearer and simulators. The caregiver view identifies the selected person, access window and reporting zone. Each has separate navigation, styles and session behavior. The shared mark uses inline artwork, and headings use a serif font already on the device. Neither page needs a remote font or illustration.
+Set text in Radio Canada, which keeps I, l and 1 apart and leaves the zero plain so 3,800 never looks struck out. Set pairing codes in Atkinson Hyperlegible Mono, where a slashed zero cannot pass for the letter O. Both are bundled with each client. The [Android copies](../../android/core/designsystem/FONTS.md) record their source and license. Neither client contacts a font service.
+
+On the phone and in the walkthrough, the main reading surface is a five-week sheet with one cell per day. A recorded day shows its figure and a bar along the floor of the cell. A recorded zero is a written 0. A day without a total stays blank. The recent seven closed days are highlighted. When large text leaves no room for figures, the dates, bars and blanks remain and the daily list carries the values.
+
+Label destinations and actions with words. The apps use no decorative icons. The daily chart gives each kind of gap its own symbol beside its text. Use 4 and 8 dp spacing increments on Android and equivalent web spacing, with 6 dp corners and 2 dp control outlines. Destinations on the phone switch at once. Apply only subtle, optional motion and respect reduced-motion settings. Avoid automatic carousels, flashing effects, rewards and streaks.
+
+Every client shares the [sheet mark](../../web/src/shared/ui/Identity.tsx): five rows, one with a missing day and the last one highlighted. Synthetic builds carry a strip that names their data, highlighted in the light theme and gray in the dark one. The browser bar matches it. The walkthrough labels its fictional wearer and simulators. The caregiver view identifies the selected person, access window and reporting zone. Each has separate navigation, styles and session behavior.
 
 At phone widths, navigation moves above the content. Keep the active item visible in both themes and when colors are forced. Allow labels to wrap and stack the delivery steps when the wearer combines larger text with browser magnification. The chart and the table must agree on the selected day. A pointer preview should never displace keyboard selection or announce every bar that the pointer crosses.
 
@@ -40,7 +48,7 @@ Make readable defaults available to everyone. Offer larger measurements, higher 
 
 ## Phone navigation and setup
 
-Keep five primary destinations in a consistent order. Use a labeled navigation bar where it fits. Adapt to wider windows with a rail or multiple panes. At large text sizes allow enough room for complete labels and provide a clear, accessible navigation list if the bar cannot fit.
+Keep five primary destinations in a consistent order. Use a bar of five labels wherever every label fits complete, including a 360 dp phone at standard text size. Adapt to wider windows with a side rail or multiple panes. When a label would not fit, replace the bar with one **Navigate** menu that names the current page.
 
 | Destination | Primary tasks |
 | --- | --- |

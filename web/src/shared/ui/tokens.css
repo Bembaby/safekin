@@ -1,0 +1,41 @@
+/* SafeKin on the web: a home health log, filled in with a pen and marked with a highlighter.
+   White is the record. The tray is where someone does something. The highlighter means "look
+   here": the current page, the selected day, the recent week. It never reports a status.
+   Every page imports this file. Set color-scheme on the root element to change theme. */
+@import "@fontsource-variable/radio-canada/wght.css";
+@import "@fontsource-variable/atkinson-hyperlegible-mono/wght.css";
+
+:root {
+  color-scheme: light dark;
+
+  /* Radio Canada keeps I, l and 1 apart and leaves the zero plain, so 3,800 never looks struck
+     out. Pairing codes use Atkinson Hyperlegible Mono, where a slashed 0 cannot pass for an O. */
+  --sans: "Radio Canada Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, Consolas, monospace;
+
+  --page: light-dark(#ffffff, #15171c);
+  --tray: light-dark(#eef1f6, #20242c);
+  --ink: light-dark(#12161f, #f3f4f6);
+  --soft: light-dark(#4b5466, #b8bec9);
+  --rule: light-dark(#d0d6e1, #3a404c);
+  --edge: light-dark(#6a7488, #8b93a3);
+
+  /* Pen: recorded values, links and actions. The earlier period is the same pen, pressed lighter. */
+  --pen: light-dark(#1c3fa8, #9dc0ff);
+  --press: light-dark(#132c78, #c4d9ff);
+  --onpen: light-dark(#ffffff, #0f1320);
+  --before: light-dark(#6b82c4, #6583bd);
+
+  /* Highlighter: a solid mark behind words and a wide band behind days. Dark uses a neutral
+     band, because yellow mixed thinly over a dark page turns brown. */
+  --mark: light-dark(#ffe34d, #ffe04a);
+  --onmark: #12161f;
+  --band: light-dark(#fff6c4, #2a2f39);
+  --lit: light-dark(#ffe34d, #424957);
+
+  --alert: light-dark(#b3211c, #ff9f96);
+  --alertwash: light-dark(#fdeeec, #20242c);
+  --ok: light-dark(#17653a, #8fd6a6);
+
+  --corner: 6px;
+}

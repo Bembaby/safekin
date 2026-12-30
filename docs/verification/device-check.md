@@ -21,8 +21,17 @@ Use **seen**, **absent**, **off**, **hidden** or **not checked**. For delay use 
 | Timed heart rate samples | | | | | |
 | Overnight sleep session | | | | | |
 | Sleep stage intervals | | | | | |
+| Light, deep and REM supplied separately | | | | | |
+| Awake states, unspecified sleep and gaps | | | | | |
+| Blood oxygen points and their timestamps | | | | | |
+| Respiratory rate points | | | | | |
+| Reported resting heart rate and RMSSD | | | | | |
+| Skin temperature change, site and baseline | | | | | |
+| Other chosen activity or body measurements, one row per type | | | | | |
 
 [Phone steps](https://developer.android.com/health-and-fitness/health-connect/features/steps) can be part of combined totals. Check for another writer before attributing a total to the watch. Sampling gaps cannot establish wear duration. A session can include awake time. Record the availability of stages separately from the session. See [evidence S01, S02, S07 to S09](../research/evidence.csv).
+
+Record availability separately for each field. A chart in Samsung Health can contain information the app does not write to Health Connect. A session with a start and end can have no light, deep or REM intervals. An overnight oxygen summary does not establish the presence of timed points. Leave any value, score, screenshot or personal record off this sheet.
 
 ## Test SafeKin separately with fictional data
 
@@ -31,6 +40,8 @@ Use the [Windows lab](../../TESTING.md) for these tasks. Mark each **passed**, *
 | Task | Expected observation | Result |
 | --- | --- | --- |
 | Decline an import | Manual entry and visit preparation remain available without an account. | |
+| Review sleep stages | Check an overnight session and a nap on their end date. Verify each stage, unclassified time, a session without stages and a late correction. A missing night shows a gap. | |
+| Limit a report | Select Sleep, then turn estimated stages off. Check the phone, PDF and CSV for omissions. Select a separate reading and verify that unrelated categories and raw intervals stay out. | |
 | Correct and delete a fictional record | A saved visit becomes stale. A deleted total leaves a gap. | |
 | Read an offline visit | The question, dates, sources, units and gaps are legible. Unselected notes and watch marks stay out. | |
 | Try larger text and TalkBack | Find the latest import, navigate the date range and leave Visit Mode without help. | |

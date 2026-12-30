@@ -14,6 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.safekin.designsystem.Action
+import dev.safekin.designsystem.Code
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.Panel
+import dev.safekin.designsystem.Secondary
+import dev.safekin.designsystem.Section
+import dev.safekin.designsystem.Title
 import dev.safekin.link.Pairing
 
 internal data class WatchInstructions(
@@ -34,8 +41,7 @@ fun WatchPanel(model: VisitModel) {
     var disclose by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf(false) }
     var needsLock by remember { mutableStateOf(false) }
-    Panel {
-        Title("Companion watch")
+    Section("Companion watch") {
         state.message?.let { Info(it) }
         val proposal = state.candidate
         when {
@@ -54,10 +60,12 @@ fun WatchPanel(model: VisitModel) {
                     )
                 } else {
                     Info("Compare every group on both screens. Cancel if either code differs.")
-                    Title("Phone")
-                    Info(proposal.phoneCode)
-                    Title("Watch")
-                    Info(proposal.watchCode)
+                    Panel(highlight = true) {
+                        Title("Phone")
+                        Code(proposal.phoneCode)
+                        Title("Watch")
+                        Code(proposal.watchCode)
+                    }
                     if (state.accepted) {
                         Info("Choose Codes match on the watch to finish. Both devices must agree.")
                     } else {
@@ -93,7 +101,8 @@ fun WatchPanel(model: VisitModel) {
             "Unlink this watch?",
             "Stop new deliveries to this phone. Old phone marks remain. Remove the link on the watch separately to clear waiting marks.",
             "Unlink",
-            { remove = false }
+            { remove = false },
+            danger = true
         ) {
             remove = false
             manager.stop()

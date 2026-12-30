@@ -15,11 +15,24 @@ ROOT = Path(__file__).resolve().parents[1]
 WRAPPER_HASH = "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8"
 DIST_HASH = "b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b"
 BINARY = {".jar", ".ttf", ".metrics"}
+# Only the two reviewed browser captures of the bundled fictional examples belong here.
+VISIT_SCREENS = {
+    "docs/verification/visit-week.png": "555352f6e8086461475320ba9e3cd029dcf432aa37ed5853855edf4999ce747a",
+    "docs/verification/visit-zero.png": "d431a3ab686453cc609ff7d9397e20a9c80855b40fe65a6f9ca08d21bf700377",
+}
 ERRORS: list[str] = []
 EVIDENCE = "docs/research/evidence.csv"
 PRIVATE_FILE = re.compile(
     r"\.(?:csv|tsv|pdf|zip|dump|healthdata|(?:sqlite3?|db)(?:-[^/]*)?)\Z",
     re.IGNORECASE,
+)
+
+# One human author per commit. Coding tools add these lines unless told otherwise.
+CREDIT = re.compile(
+    r"^\W*(?:co-?authored-by\s*:"
+    r"|(?:generated|assisted|written|made)[ -](?:with|by)\b.*"
+    r"\b(?:claude|anthropic|copilot|codex|chatgpt|openai|cursor|gemini|devin|aider|windsurf|jules)\b)",
+    re.IGNORECASE | re.MULTILINE,
 )
 
 
@@ -89,6 +102,10 @@ def check_wrapper(module):
 
 def check_files(paths):
     for name, path in paths.items():
+        if path.suffix.lower() == ".png":
+            check(VISIT_SCREENS.get(name) == hashlib.sha256(path.read_bytes()).hexdigest(),
+                  "Review the fictional examples before accepting a screenshot.")
+            continue
         if path.suffix in BINARY:
             continue
         text = path.read_text("utf-8")
@@ -121,6 +138,14 @@ def check_files(paths):
     print(f"Checked {len(paths)} source files, {len(sequence)} decisions and {len(rows)} evidence entries.")
 
 
+def check_commit_credit():
+    # The current branch only. Local checkpoint refs are not part of a contribution.
+    log = subprocess.check_output(["git", "log", "-z", "--format=%h%n%B", "HEAD"], cwd=ROOT)
+    for entry in log.decode("utf-8", "replace").split("\0"):
+        commit, _, message = entry.partition("\n")
+        check(not CREDIT.search(message), f"Remove the co-author or tool credit from commit {commit}")
+
+
 def check_secrets(scanner, paths):
     # Scan Git history and the exact non-ignored text set. Exclude private local runtime state.
     # T3 Code keeps unpushed working tree checkpoints under refs/t3. The second scan covers the
@@ -129,7 +154,8 @@ def check_secrets(scanner, paths):
     args = ["--redact=100", "--no-banner", "--no-color"]
     history = "--log-opts=--full-history --diff-filter=tuxdb --exclude=refs/t3/* --all"
     subprocess.run([binary, "git", history, *args], cwd=ROOT, check=True)
-    source = b"\n".join(path.read_bytes() for path in paths.values() if path.suffix not in BINARY)
+    source = b"\n".join(path.read_bytes() for path in paths.values()
+                        if path.suffix.lower() not in BINARY | {".png"})
     subprocess.run([binary, "stdin", *args], input=source, cwd=ROOT, check=True)
 
 
@@ -143,6 +169,7 @@ def main():
             print(error, file=sys.stderr)
         sys.exit(1)
     check_files(paths)
+    check_commit_credit()
     if args.gitleaks:
         check_secrets(args.gitleaks, paths)
     for error in ERRORS:

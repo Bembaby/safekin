@@ -35,13 +35,17 @@ GRADLE = {
         "android/checkin-contract:test": {"checkin.OutboxTest": 3},
         "android/core/domain:test": {
             "domain.JournalTests": 2, "domain.ComparisonTests": 2, "domain.DailyRuleTests": 7, "domain.VisitDisclosureTests": 5,
+            "domain.WearableTests": 7,
         },
+        "android/core/healthconnect:testDebugUnitTest": {"healthconnect.WearableRecordTest": 2},
         "android/core/link:testDebugUnitTest": {"link.RequestBoundaryTest": 2},
         "android/phone:testDeviceDebugUnitTest": {"phone.PrivatePhoneTest": 2, "phone.JournalTimeTest": 2},
         "android/phone:testLabDebugUnitTest": {"phone.PrivatePhoneTest": 2, "phone.JournalTimeTest": 2},
         "android/phone:testPairedDebugUnitTest": {"phone.PrivatePhoneTest": 2, "phone.JournalTimeTest": 2},
         "android/wear:testPilotUnitTest": {"wear.MarkTimeTest": 2},
-        "android/feature/reports:test": {"reports.CsvTests": 4, "reports.PdfTests": 8},
+        "android/feature/reports:test": {
+            "reports.CsvTests": 4, "reports.PdfTests": 8, "reports.WearableReportTests": 7,
+        },
     },
 }
 COVERAGE = {

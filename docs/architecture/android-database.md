@@ -40,6 +40,10 @@ A synthetic series of 100 heart rate readings has one MeasurementRecord and 100 
 
 Use the [measurement contract](health-data.md#measurement-contract). Original and normalized fields share the same protection, correction and retention rules. Identical representations need only one stored value. Recompute from the original fields on a normalization rule change when still available. Keep independent quality flags and reasons. Never persist an unnecessary vendor payload.
 
+Schema 3 adds an ordered `SampleRow` child of `RecordRow` for the [additional measurements](health-data.md#wearable-readings-on-the-phone) and nullable summaries for daily stage times and grouped readings. A point uses the same instant at both ends. Series preserve each sample time. Blood pressure keeps its second value in the same row and skin changes retain an optional baseline. The 2 to 3 migration leaves old fields and saved selections intact. Existing sleep summaries can recover a breakdown from retained intervals only while the session count, time, source and retention state still agree.
+
+The new daily groups keep the latest value or actual pressure pair, count and descriptive statistics under **Daily summaries**. A single reading can therefore be visible as that day's result. Keep first and last observation times in the separate `sampleTimes` field in the same group order. The detail cutoff removes those times along with the raw points and interval data. Reopening a report after expiry must keep the timestamp fields blank. The phone explains the two choices before a retention change.
+
 ### Wearer input and daily results
 
 | Entity | Parent and identity | What to keep |
@@ -114,7 +118,7 @@ Offer configurable retention by category on the phone. These starting choices ar
 | Category | Trial default | Cleanup rule |
 | --- | --- | --- |
 | Daily summaries, manual measurements, journal and symptoms, sleep sessions, acknowledged phone check-ins | Until the wearer deletes them | Support shorter choices per category. Respect source corrections, source deletions and explicit erasure. |
-| Timed heart rate samples, detailed activity intervals, sleep stages | 12 calendar months | Allow shorter or longer periods. Remove expired detail without discarding a still-valid session or summary. |
+| Timed heart rate samples, detailed activity intervals, additional raw readings, sleep stages and their daily breakdowns | 12 calendar months | Remove expired detail and label it. Keep a still-valid session duration and separately retained daily statistics. A correction after expiry may invalidate a summary whose inputs can no longer be reconstructed. |
 | Temporary report files | Through the handoff or controlled expiry | Revoke access and remove private staging files. Sweep abandoned files after interruption. |
 | Pending deliveries | Until acknowledged, superseded, invalidated or withdrawn | Retire obsolete bytes and keys. Stalled retries remain visible. Never retain expired detail inside a queued payload. |
 | Restrictions and removals | Until confirmed or explicitly resolved | Preserve the original destination and action independently of data cleanup. Explain unresolved remote access before a local wipe. |

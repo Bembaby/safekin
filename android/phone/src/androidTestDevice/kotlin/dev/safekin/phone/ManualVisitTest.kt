@@ -92,6 +92,15 @@ class ManualVisitTest {
         }
         find("Steps").assertIsOff()
         assertLocalOnly()
+        tap("Show vital signs", true)
+        find("Blood oxygen").assertIsOff()
+        find("Respiratory rate").assertIsOff()
+        tap("Blood oxygen")
+        find("Allow this read?")
+        find("Individual oxygen readings.", true)
+        tap("Cancel")
+        find("Blood oxygen").assertIsOff()
+        assertLocalOnly()
         // Model a retained Android grant after local erasure. The OS itself stays ungranted.
         ui.runOnUiThread {
             val model = ViewModelProvider(host)[VisitModel::class.java]

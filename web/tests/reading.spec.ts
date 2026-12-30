@@ -147,9 +147,9 @@ test("phone navigation and the browser bar follow the walkthrough display settin
   const readColors = () =>
     colors.evaluateAll((items) => items.map((item) => item.getAttribute("content")));
   for (const [preference, expected] of [
-    ["Dark", ["#0c1214", "#0c1214"]],
-    ["Light", ["#0d3537", "#0d3537"]],
-    ["System", ["#0d3537", "#0c1214"]],
+    ["Dark", ["#20242c", "#20242c"]],
+    ["Light", ["#ffe34d", "#ffe34d"]],
+    ["System", ["#ffe34d", "#20242c"]],
   ] as const) {
     await theme.selectOption(preference);
     await expect.poll(readColors).toEqual(expected);

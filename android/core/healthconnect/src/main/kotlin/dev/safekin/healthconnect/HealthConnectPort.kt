@@ -33,15 +33,6 @@ import dev.safekin.domain.StepTotal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.reflect.KClass
-
-private val Metric.record: KClass<out Record>
-    get() =
-        when (this) {
-            Metric.STEPS -> StepsRecord::class
-            Metric.SLEEP -> SleepSessionRecord::class
-            Metric.HEART -> HeartRateRecord::class
-        }
 
 object AccessRequest {
     val history
@@ -69,13 +60,21 @@ class HealthConnectPort(private val context: Context) : HealthPort {
         val grants = service.permissionController.getGrantedPermissions()
         val history = supports(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)
         val background = supports(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_IN_BACKGROUND)
+        val unsupported = if (supports(HealthConnectFeatures.FEATURE_SKIN_TEMPERATURE)) {
+            emptySet()
+        } else {
+            setOf(Metric.SKIN_TEMPERATURE)
+        }
         return Access(
             available = true,
-            granted = Metric.entries.filter { AccessRequest.read(it) in grants }.toSet(),
+            granted = Metric.entries.filter {
+                it !in unsupported && AccessRequest.read(it) in grants
+            }.toSet(),
             historySupported = history,
             history = history && AccessRequest.history in grants,
             backgroundSupported = background,
-            background = background && AccessRequest.background in grants
+            background = background && AccessRequest.background in grants,
+            unsupported = unsupported
         )
     }
 
@@ -137,25 +136,7 @@ class HealthConnectPort(private val context: Context) : HealthPort {
 }
 
 internal fun normalize(record: Record): Reading {
-    data class Interval(
-        val startTime: Instant,
-        val endTime: Instant,
-        val startZoneOffset: java.time.ZoneOffset?,
-        val endZoneOffset: java.time.ZoneOffset?
-    )
-    val header =
-        when (record) {
-            is StepsRecord ->
-                record.run { Interval(startTime, endTime, startZoneOffset, endZoneOffset) }
-
-            is HeartRateRecord ->
-                record.run { Interval(startTime, endTime, startZoneOffset, endZoneOffset) }
-
-            is SleepSessionRecord ->
-                record.run { Interval(startTime, endTime, startZoneOffset, endZoneOffset) }
-
-            else -> error("Unsupported measurement")
-        }
+    val header = record.measuredSpan()
     val metadata = record.metadata
     val device =
         metadata.device?.let {
@@ -172,13 +153,7 @@ internal fun normalize(record: Record): Reading {
             else -> Recording.UNKNOWN
         }
     val source = Source(metadata.dataOrigin.packageName, method, device)
-    val metric =
-        when (record) {
-            is StepsRecord -> Metric.STEPS
-            is HeartRateRecord -> Metric.HEART
-            is SleepSessionRecord -> Metric.SLEEP
-            else -> error("Unexpected record type")
-        }
+    val metric = recordMetrics.getValue(record::class)
     return Reading(
         metadata.id,
         metric,
@@ -194,7 +169,8 @@ internal fun normalize(record: Record): Reading {
         (record as? SleepSessionRecord)
             ?.stages
             ?.map { Stage(it.startTime, it.endTime, phase(it.stage)) }
-            .orEmpty()
+            .orEmpty(),
+        header.samples
     )
 }
 

@@ -1,11 +1,11 @@
 package dev.safekin.reports
 
-import dev.safekin.domain.HeartStats
 import dev.safekin.domain.Metric
 import dev.safekin.domain.Reading
+import dev.safekin.domain.Shape
+import dev.safekin.domain.SleepPhase
 import dev.safekin.domain.Source
 import dev.safekin.domain.Visit
-import dev.safekin.domain.stages
 import java.io.ByteArrayOutputStream
 import java.time.Duration
 import java.time.Instant
@@ -37,6 +37,11 @@ enum class Dataset(val filename: String, val title: String, val description: Str
         "Recorded sleep stages",
         "Intervals tied to this selection's numbered sessions. Missing stages are not inferred."
     ),
+    WEARABLE(
+        "wearable.csv",
+        "Other wearable readings",
+        "Selected point readings, timed samples and whole intervals. Coverage can be incomplete."
+    ),
     ACTIVITY(
         "activity.csv",
         "Activity intervals",
@@ -48,13 +53,19 @@ enum class Dataset(val filename: String, val title: String, val description: Str
         PULSE -> visit.observations.any { it.pulses.isNotEmpty() }
         CUFF -> visit.cuffs.isNotEmpty()
         SESSIONS -> visit.observations.any { it.metric == Metric.SLEEP }
-        STAGES -> visit.observations.any { it.stages.isNotEmpty() }
+        STAGES -> visit.selection.stageSummary && visit.observations.any { it.stages.isNotEmpty() }
+        WEARABLE -> visit.observations.any { it.samples.isNotEmpty() }
         ACTIVITY -> visit.observations.any { it.metric == Metric.STEPS }
     }
 }
 
 /** Controlled codes only. No application labels, raw writing app, stable IDs or free text. */
-private class Rows(val visit: Visit, val dataset: Dataset, columns: String) {
+private class Rows(
+    val visit: Visit,
+    val dataset: Dataset,
+    columns: String,
+    private val version: Int = 1
+) {
     private val out = ByteArrayOutputStream()
     private val ends = mutableListOf<Int>()
     private val extra = columns.split(',')
@@ -64,7 +75,7 @@ private class Rows(val visit: Visit, val dataset: Dataset, columns: String) {
         listOf("schema_version", "prepared_utc", "zone", "data_kind", "report_date")
     private val prefix =
         listOf(
-            "1",
+            version.toString(),
             visit.prepared.toString(),
             visit.zone.id,
             if (visit.synthetic) "EXAMPLE" else "DEVICE"
@@ -81,6 +92,8 @@ private class Rows(val visit: Visit, val dataset: Dataset, columns: String) {
             val column = extra.getOrNull(index - common.size)
             if (column?.endsWith("_offset_seconds") == true && field.first() == '-') {
                 require(signedInteger.matches(field) && field.toInt() in -64800..64800)
+            } else if (column in numericColumns && field.startsWith('-')) {
+                require(negativeDecimal.matches(field))
             } else {
                 require(allowed.matches(field))
             }
@@ -100,12 +113,16 @@ private class Rows(val visit: Visit, val dataset: Dataset, columns: String) {
                     when (field) {
                         null -> ""
 
-                        is Double ->
-                            String.format(
-                                Locale.ROOT,
-                                "%.1f",
-                                field.also { require(it.isFinite() && it >= 0) }
-                            )
+                        is Double -> {
+                            require(field.isFinite())
+                            if (dataset == Dataset.DAILY && version == 1) {
+                                String.format(Locale.ROOT, "%.1f", field)
+                            } else {
+                                java.math.BigDecimal.valueOf(
+                                    field
+                                ).stripTrailingZeros().toPlainString()
+                            }
+                        }
 
                         is Enum<*> -> field.name
 
@@ -124,44 +141,98 @@ private class Rows(val visit: Visit, val dataset: Dataset, columns: String) {
     fun file() = PreparedFile(dataset.filename, "text/csv", out.toByteArray(), ends.toIntArray())
 }
 
+private val negativeDecimal = Regex("-[0-9]{1,15}(\\.[0-9]{1,99})?")
+private val numericColumns = setOf("quantity", "low", "high", "baseline_c", "latest_value")
+
+private val Metric.csvUnit: String
+    get() = when (unit) {
+        "%" -> "percent"
+        "°C" -> "Cel"
+        else -> unit
+    }
+
 private fun daily(visit: Visit): PreparedFile {
+    val expanded = (visit.selection.stageSummary && Metric.SLEEP in visit.selection.metrics) ||
+        visit.selection.metrics.any { it.shape != Shape.CORE }
+    val fields = if (expanded) {
+        ",stage_status,light_seconds,deep_seconds,rem_seconds,sleeping_unspecified_seconds," +
+            "awake_seconds,awake_in_bed_seconds,out_of_bed_seconds,unclassified_seconds," +
+            "qualifier,baseline_c,latest_value,latest_diastolic,first_utc,last_utc"
+    } else {
+        ""
+    }
     val table =
         Rows(
             visit,
             Dataset.DAILY,
             "metric,quantity,unit,source,group_ref,method,context,samples," +
                 "low,high,sessions,quality,eligible,exclusion," +
-                "detail_expired,normalization_version,calculation_version,eligibility_version"
+                "detail_expired,normalization_version," +
+                "calculation_version,eligibility_version" + fields,
+            if (expanded) 2 else 1
         )
     val groups = linkedMapOf<Any, Int>()
     for (day in visit.days.sortedWith(compareBy({ it.date }, { it.metric }))) {
-        for (heart in day.heart.ifEmpty { listOf<HeartStats?>(null) }) {
+        for (index in 0 until maxOf(day.heart.size, day.readings.size, 1)) {
+            val heart = day.heart.getOrNull(index)
+            val sample = day.readings.getOrNull(index)
             val source =
                 when (day.metric) {
                     Metric.STEPS -> "COMBINED"
+
                     Metric.SLEEP -> "SESSION"
+
                     Metric.HEART -> "SAMPLE_MEDIAN"
+
+                    Metric.BLOOD_PRESSURE -> "LATEST_PAIR"
+
+                    else -> if (day.metric.shape == Shape.INTERVAL) {
+                        "INTERVAL_MEDIAN"
+                    } else {
+                        "SAMPLE_MEDIAN"
+                    }
                 }
-            val group = heart?.group ?: day.sources.takeIf { it.isNotEmpty() }
+            val group = heart?.group ?: sample?.source ?: day.sources.takeIf { it.isNotEmpty() }
             val ref = group?.let { groups.getOrPut(it) { groups.size + 1 } }
             val reason =
-                if (day.metric == Metric.HEART && day.reason == null) {
+                if (!day.metric.comparable && day.reason == null) {
                     "DESCRIPTIVE_ONLY"
                 } else {
                     day.reason?.name
                 }
+            val detail = day.sleepDetail.takeIf { visit.selection.stageSummary }
+            val stageStatus = when {
+                !visit.selection.stageSummary || day.metric != Metric.SLEEP -> null
+                day.detailExpired -> "EXPIRED"
+                else -> detail?.status ?: day.reason?.name ?: "UNAVAILABLE"
+            }
+            val other = if (expanded) {
+                arrayOf<Any?>(
+                    stageStatus, detail?.seconds?.get(SleepPhase.LIGHT),
+                    detail?.seconds?.get(SleepPhase.DEEP),
+                    detail?.seconds?.get(SleepPhase.REM), detail?.seconds?.get(SleepPhase.SLEEPING),
+                    detail?.seconds?.get(SleepPhase.AWAKE),
+                    detail?.seconds?.get(SleepPhase.AWAKE_IN_BED),
+                    detail?.seconds?.get(SleepPhase.OUT_OF_BED), detail?.unclassified,
+                    sample?.source?.qualifier, sample?.source?.baselineC,
+                    sample?.latest, sample?.diastolic,
+                    sample?.first, sample?.last
+                )
+            } else {
+                emptyArray<Any?>()
+            }
             table.add(
                 day.date,
                 day.metric,
-                heart?.median ?: day.total,
-                day.metric.unit,
+                heart?.median ?: sample?.median ?: sample?.latest ?: day.total,
+                day.metric.csvUnit,
                 source,
                 ref,
-                heart?.group?.method,
-                heart?.group?.context,
-                heart?.count,
-                heart?.low,
-                heart?.high,
+                heart?.group?.method ?: sample?.source?.origin?.method,
+                heart?.group?.context ?: sample?.source?.origin?.context,
+                heart?.count ?: sample?.count,
+                heart?.low ?: sample?.low,
+                heart?.high ?: sample?.high,
                 if (day.metric == Metric.SLEEP && day.sessions > 0) day.sessions else null,
                 day.reason?.name ?: "RECORDED",
                 day.usable,
@@ -169,7 +240,8 @@ private fun daily(visit: Visit): PreparedFile {
                 day.detailExpired,
                 day.normalization,
                 day.rule,
-                day.eligibility
+                day.eligibility,
+                *other
             )
         }
     }
@@ -187,6 +259,28 @@ fun csv(visit: Visit, dataset: Dataset): PreparedFile {
     val times = "start_utc,end_utc,original_start_offset_seconds,original_end_offset_seconds"
     return when (dataset) {
         Dataset.DAILY -> daily(visit)
+
+        Dataset.WEARABLE -> Rows(
+            visit,
+            dataset,
+            "metric,shape,time_utc,interval_end_utc," +
+                "original_start_offset_seconds,original_end_offset_seconds," +
+                "quantity,diastolic,unit,qualifier,baseline_c,$origin"
+        ).apply {
+            for (record in intervals) {
+                for (sample in record.samples.sortedBy { it.at }) {
+                    val interval = record.metric.shape == Shape.INTERVAL
+                    add(
+                        date(sample.at), record.metric, record.metric.shape, sample.at,
+                        record.end.takeIf { interval }, record.startOffset?.totalSeconds,
+                        record.endOffset?.totalSeconds, sample.value, sample.diastolic,
+                        record.metric.csvUnit, sample.qualifier, sample.baselineC, "REPORTED",
+                        ref(record), record.source.method,
+                        record.source.context, if (interval) "MAY_OVERLAP" else "REPORTED"
+                    )
+                }
+            }
+        }.file()
 
         Dataset.CUFF ->
             Rows(
@@ -271,8 +365,11 @@ fun csv(visit: Visit, dataset: Dataset): PreparedFile {
                             ref(r),
                             r.source.method,
                             r.source.context,
-                            stages(r).issue?.name
-                                ?: if (r.stages.isEmpty()) "NO_STAGES" else "REPORTED"
+                            when {
+                                !visit.selection.stageSummary -> "NOT_SELECTED"
+                                r.stagesExpired -> "EXPIRED"
+                                else -> requireNotNull(r.stageSummary).status
+                            }
                         )
                     }
                 }
@@ -282,7 +379,7 @@ fun csv(visit: Visit, dataset: Dataset): PreparedFile {
             Rows(visit, dataset, "session_ref,start_utc,end_utc,phase,source,quality")
                 .apply {
                     sessions.forEachIndexed { i, r ->
-                        val issue = stages(r).issue
+                        val issue = requireNotNull(r.stageSummary).issue
                         for (s in r.stages.sortedBy { it.start }) {
                             require(s.start >= r.start && s.end <= r.end && s.start < s.end)
                             add(

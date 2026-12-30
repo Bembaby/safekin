@@ -22,6 +22,10 @@ Refresh-TestRecords '3,210 steps'
 Press-LabButton 'Measurement *'
 Press-LabButton 'Sleep sessions'
 Assert-LabLabel '7h 0m'
+Assert-LabLabel 'Estimated sleep stages'
+Assert-LabLabel 'REM*1h 0m' 2
+Assert-LabLabel 'Unclassified*1h 50m' 2
+Start-LabActivity
 Press-LabButton 'Measurement *'
 Press-LabButton 'Heart rate'
 Assert-LabLabel 'Median 76 bpm *3 samples'

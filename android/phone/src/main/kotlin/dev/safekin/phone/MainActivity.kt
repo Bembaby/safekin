@@ -7,6 +7,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,38 +17,34 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -55,11 +54,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.LocalSaveableStateRegistry
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
@@ -69,6 +75,17 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
+import dev.safekin.designsystem.Action
+import dev.safekin.designsystem.Detail
+import dev.safekin.designsystem.Info
+import dev.safekin.designsystem.LocalPalette
+import dev.safekin.designsystem.NameStrip
+import dev.safekin.designsystem.Panel
+import dev.safekin.designsystem.SafeKinSans
+import dev.safekin.designsystem.SafeKinTheme
+import dev.safekin.designsystem.Secondary
+import dev.safekin.designsystem.Title
+import dev.safekin.designsystem.stripColor
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -96,7 +113,7 @@ class MainActivity : ComponentActivity() {
                 isAppearanceLightNavigationBars = !night
             }
         }
-        MaterialTheme(colorScheme = if (night) dark else light) {
+        SafeKinTheme(night) {
             CompositionLocalProvider(LocalSaveableStateRegistry provides null) {
                 SafeKinScreens(model, state)
             }
@@ -109,44 +126,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val light =
-    lightColorScheme(
-        primary = Color(0xff075f58),
-        onPrimary = Color.White,
-        background = Color(0xfff4f8f5),
-        onBackground = Color(0xff142f36),
-        surface = Color.White,
-        onSurface = Color(0xff142f36),
-        primaryContainer = Color(0xffd6f3e9),
-        onPrimaryContainer = Color(0xff073f39),
-        surfaceContainer = Color.White,
-        surfaceContainerLow = Color.White,
-        surfaceContainerHigh = Color(0xffebf5f1),
-        onSurfaceVariant = Color(0xff435c62),
-        secondaryContainer = Color(0xffccefe2),
-        onSecondaryContainer = Color(0xff103b3b),
-        outline = Color(0xff627c79)
-    )
-private val dark =
-    darkColorScheme(
-        primary = Color(0xffa1eed5),
-        onPrimary = Color(0xff103b3b),
-        primaryContainer = Color(0xff154d47),
-        onPrimaryContainer = Color.White,
-        background = Color(0xff0c2326),
-        surface = Color(0xff162e33),
-        surfaceContainer = Color(0xff162e33),
-        secondaryContainer = Color(0xff164e46),
-        onSecondaryContainer = Color.White
-    )
-
-enum class Destination(val icon: ImageVector) {
-    Home(Icons.Default.Home),
-    History(Icons.AutoMirrored.Filled.List),
-    Journal(Icons.Default.Edit),
-    Reports(Icons.Default.DateRange),
-    Settings(Icons.Default.Settings)
-}
+enum class Destination { Home, History, Journal, Reports, Settings }
 
 @Composable
 private fun SafeKinScreens(model: VisitModel, state: PhoneState) {
@@ -177,23 +157,26 @@ private fun SafeKinScreens(model: VisitModel, state: PhoneState) {
         val messageHeight = maxHeight / 3
         val wide = maxWidth >= 780.dp && LocalDensity.current.fontScale <= 1.2f
         Row {
-            if (showNav && wide) {
-                NavigationRail {
-                    Destination.entries.forEach { item ->
-                        NavigationRailItem(
-                            selected = item == current,
-                            onClick = { go(item) },
-                            icon = { Icon(item.icon, null) },
-                            label = { Text(item.name) }
-                        )
-                    }
-                }
-            }
+            if (showNav && wide) SideTabs(current, go)
             Scaffold(bottomBar = { if (showNav && !wide) Navigation(current, go) }) { insets ->
+                val edges = LocalLayoutDirection.current
                 Column(
-                    Modifier.padding(insets).consumeWindowInsets(insets).fillMaxSize().imePadding(),
+                    Modifier.padding(
+                        start = insets.calculateStartPadding(edges),
+                        end = insets.calculateEndPadding(edges),
+                        bottom = insets.calculateBottomPadding()
+                    )
+                        .consumeWindowInsets(insets)
+                        .fillMaxSize()
+                        .imePadding(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    // The name strip scrolls away. Its color stays behind the system status bar.
+                    Spacer(
+                        Modifier.fillMaxWidth()
+                            .height(insets.calculateTopPadding())
+                            .background(stripColor(EXAMPLE))
+                    )
                     Box(
                         Modifier.weight(1f).fillMaxWidth(),
                         contentAlignment = Alignment.TopCenter
@@ -260,13 +243,19 @@ private fun SafeKinScreens(model: VisitModel, state: PhoneState) {
                                 BackHandler { model.exitVisit() }
                                 Screen {
                                     Title("Visit Mode", true)
-                                    Action("Exit Visit Mode") { model.exitVisit() }
+                                    Secondary("Exit Visit Mode") { model.exitVisit() }
                                     VisitContent(state.visit)
                                 }
                             }
 
                             else ->
-                                NavHost(controller, startDestination = Destination.Home.name) {
+                                // Tabs switch at once. Nothing moves, so there is nothing to wait for.
+                                NavHost(
+                                    controller,
+                                    startDestination = Destination.Home.name,
+                                    enterTransition = { EnterTransition.None },
+                                    exitTransition = { ExitTransition.None }
+                                ) {
                                     composable(Destination.Home.name) {
                                         Screen { Overview(state, model, go) }
                                     }
@@ -313,49 +302,122 @@ private fun SafeKinScreens(model: VisitModel, state: PhoneState) {
 @Composable
 private fun Screen(content: @Composable ColumnScope.() -> Unit) {
     Column(
-        Modifier.widthIn(max = 780.dp)
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        // An opaque page. Two tabs can overlap for a frame while one replaces the other.
+        Modifier.fillMaxSize()
+            .background(LocalPalette.current.page)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        NameStrip(
+            stringResource(R.string.app_name),
+            if (EXAMPLE) "Synthetic data" else "On this phone",
+            EXAMPLE
+        )
+        Column(
+            Modifier.widthIn(max = 780.dp)
+                .fillMaxWidth()
+                .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            content()
+            HorizontalDivider(Modifier.padding(top = 8.dp))
+            Detail("For adults 18+. No diagnosis, monitoring or emergency alerts.")
+        }
+    }
+}
+
+private val tabText =
+    TextStyle(
+        fontFamily = SafeKinSans,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 14.sp,
+        lineHeight = 20.sp
+    )
+
+/** The current page is highlighted. Every label keeps the same weight so nothing shifts. */
+@Composable
+private fun Tab(
+    item: Destination,
+    current: Destination,
+    go: (Destination) -> Unit,
+    modifier: Modifier,
+    style: TextStyle = tabText,
+    alignment: Alignment = Alignment.Center
+) {
+    val palette = LocalPalette.current
+    val selected = item == current
+    Box(
+        modifier
+            .heightIn(min = 52.dp)
+            .clip(MaterialTheme.shapes.small)
+            .background(if (selected) palette.mark else Color.Transparent)
+            .selectable(selected, role = Role.Tab) { go(item) },
+        contentAlignment = alignment
     ) {
         Text(
-            if (EXAMPLE) {
-                "SafeKin Lab  /  Synthetic data"
-            } else {
-                "${stringResource(
-                    R.string.app_name
-                )}  /  On this phone"
-            },
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 16.sp,
-            color = MaterialTheme.colorScheme.primary
+            item.name,
+            Modifier.padding(horizontal = if (alignment == Alignment.CenterStart) 14.dp else 0.dp),
+            style = style,
+            color = if (selected) palette.onMark else palette.ink,
+            maxLines = 1,
+            softWrap = false
         )
-        content()
-        Text("For adults 18+. No diagnosis, monitoring or emergency alerts.", fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun SideTabs(current: Destination, go: (Destination) -> Unit) {
+    Surface(color = LocalPalette.current.tray) {
+        Column(
+            Modifier.fillMaxHeight()
+                .width(176.dp)
+                .safeDrawingPadding()
+                .padding(12.dp)
+                .selectableGroup(),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Destination.entries.forEach { item ->
+                Tab(
+                    item,
+                    current,
+                    go,
+                    Modifier.fillMaxWidth(),
+                    tabText.copy(fontSize = 17.sp, lineHeight = 24.sp),
+                    Alignment.CenterStart
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun Navigation(current: Destination, go: (Destination) -> Unit) {
-    Surface(shadowElevation = 4.dp) {
-        BoxWithConstraints(Modifier.fillMaxWidth().navigationBarsPadding()) {
-            if (maxWidth < 376.dp || LocalDensity.current.fontScale > 1.12f) {
-                Box(Modifier.padding(8.dp)) {
-                    Option("Navigate", Destination.entries, current, { it.name }, go)
-                }
-            } else {
-                NavigationBar(
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                    containerColor = MaterialTheme.colorScheme.surface
-                ) {
-                    Destination.entries.forEach { item ->
-                        NavigationBarItem(
-                            item == current,
-                            onClick = { go(item) },
-                            icon = { Icon(item.icon, null) },
-                            label = { Text(item.name, fontSize = 13.sp) }
-                        )
+    val measurer = rememberTextMeasurer()
+    val widest =
+        with(LocalDensity.current) {
+            Destination.entries.maxOf { measurer.measure(it.name, tabText).size.width }.toDp()
+        }
+    Surface(color = LocalPalette.current.page) {
+        Column(Modifier.navigationBarsPadding()) {
+            HorizontalDivider(color = LocalPalette.current.edge)
+            BoxWithConstraints(Modifier.fillMaxWidth().padding(6.dp)) {
+                // Five complete labels or one menu. Never a clipped label.
+                if (widest + 6.dp > maxWidth / Destination.entries.size) {
+                    Dropdown(
+                        buildAnnotatedString {
+                            append("Navigate · ")
+                            withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
+                                append(current.name)
+                            }
+                        },
+                        Destination.entries,
+                        current,
+                        { it.name },
+                        go
+                    )
+                } else {
+                    Row(Modifier.selectableGroup()) {
+                        Destination.entries.forEach { Tab(it, current, go, Modifier.weight(1f)) }
                     }
                 }
             }

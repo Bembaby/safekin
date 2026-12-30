@@ -20,7 +20,7 @@ Use fictional entries only. Start with the signed-in family trial to test the co
 | Open the anonymous web lab | Double-click [Start-SafeKin.cmd](Start-SafeKin.cmd). If already running, open [SafeKin on this computer](http://127.0.0.1:4173/). Use this exact address. |
 | Launch the phone and watch | Double-click [Test-Android.cmd](Test-Android.cmd). Allow a few minutes for a cold start. The launcher checks both emulator names and connects a developer cable on loopback. |
 | Test the Health Connect reader | Double-click [Test-Health-Connect.cmd](Test-Health-Connect.cmd). SafeKin Local has separate storage. The synthetic writer only runs on an emulator. |
-| Inspect fictional visit files without a device | Double-click [Test-Visit.cmd](Test-Visit.cmd) for [example reports](#generate-visit-examples) in two paper sizes and all six CSV datasets. |
+| Inspect fictional visit files without a device | Double-click [Test-Visit.cmd](Test-Visit.cmd) for [example reports](#generate-visit-examples) in two paper sizes and all seven CSV datasets. |
 | Stop | Close the desktop sender, account terminal and both emulator windows. Double-click [Stop-SafeKin.cmd](Stop-SafeKin.cmd) to stop the web server, local identity service, Spring and the disposable databases. Close the browser tab to drop its in-memory state. |
 | Start over | Reload the browser to drop its example key. In SafeKin Lab choose Settings, Reset lab examples. This clears the phone lab profile and link. On the watch choose Unlink watch to clear its own link and queue. The Health Connect writer has separate removal buttons. Force-stopping either Android app keeps its local data. |
 
@@ -78,6 +78,13 @@ To go back to the plain sender use [Reset-Android-Family.cmd](Reset-Android-Fami
 4. **Family.** Choose steps or sleep and grant temporary access to fictional Alex. Open the caregiver view, check the date and switch between chart and table. Return to owner controls and withdraw access. Wait for confirmation. To test failure, use the browser's offline emulation before withdrawal, then reconnect and retry. Keep this tab open until finished.
 5. **On the Android phone**, choose **Prepare visit report** and **Save preview on phone**. Return Home, reopen it, exit Visit Mode, then try a step correction under Settings. Return to **Original example**. A correction invalidates the saved selection. At large font sizes use the **Navigate** menu.
 
+### Check the sleep example on the lab phone
+
+1. Choose **Measurement**, then **Sleep sessions**. The latest night has light, deep, REM and awake time, plus a 15-minute unclassified gap. Five of the seven closed dates have specific stage estimates.
+2. Choose **Review sleep history**. Under **Sleep view**, select **REM**. Look for the difference between a day with no session and a session with no stage information. Return to **All stages** to see all durations.
+3. Choose **Blood oxygen** under **Measurement** and check the value, timestamp and source. The points are individual examples. No reading fills the time between them.
+4. Choose **Prepare visit report** and select **Sleep**. The estimated stage choice starts on. Under **Choose sections and context**, select the measurements you want. Leave **Include retained detail** off. Check that the review includes the selected daily values, excludes unrelated measurements and omits the raw intervals.
+
 ### Generate visit examples
 
 Double-click [Test-Visit.cmd](Test-Visit.cmd) to create a fresh folder and select `summary-LETTER.pdf` in File Explorer. The launcher checks the expected file set, the example labels and the CSV counts. You can close the folder without changing the phone or family trial. Each run makes a separate copy, which you can delete when finished.
@@ -89,6 +96,8 @@ For the same generator from a terminal, run this from the repository root with J
 ```
 
 The [developer task](android/feature/reports/src/test/kotlin/dev/safekin/reports/RenderVisit.kt) runs the report tests and prints a new folder under `%LOCALAPPDATA%\SafeKin\examples` on Windows. It uses the packaged fictional fixture. It takes no personal input and does not contact a phone or family service. Open `summary-LETTER.pdf` first, then compare `full-LETTER.pdf` with `daily.csv`. A4 variants and separate activity, pulse, cuff, sleep session and sleep stage files are included. On the complete example, the last source records ended at 06:05 for steps, 06:00 for sleep and 06:05 for heart rate in New York on December 7. The time of a heart rate sample can differ from the end of its source interval. Each CSV row is marked `EXAMPLE`. This task is separate from the restricted export controls in SafeKin Local.
+
+The separate seven-day example, `sleep-LETTER.pdf` or `sleep-A4.pdf`, has six dates with sessions and five with light, deep or REM estimates. It includes a missing night, a night without stages and partial stage coverage. Its 16 individual fictional blood oxygen and respiratory rate readings appear separately in `wearable.csv`. The PDF uses daily summaries.
 
 ### Offline visit and export
 
@@ -142,9 +151,9 @@ This command restarts local services, inspects nine Android packages, generates 
 .\android\Verify-Health-Connect.ps1
 ```
 
-To repeat just the thirteen import checks on a separate virtual phone, run `.\android\Verify-Instrumentation.ps1 -Scope Imports`. The provider in that suite is scripted. The Health Connect walkthrough above uses Android's system service with the test writer.
+To repeat the 16 import checks on a separate virtual phone, run `.\android\Verify-Instrumentation.ps1 -Scope Imports`. The scripted provider exercises late stage updates, deletion, corrected timestamps, unsupported readings and permission changes. The Health Connect walkthrough above uses Android's system service with the test writer.
 
-For a clean start without Health Connect access, run `.\android\Verify-Instrumentation.ps1 -Scope Local`. This uses the isolated verification profile. It starts with no permissions, cancels the steps disclosure, creates a fictional note, selects it for Visit Mode, reviews a PDF and checks that external handoff stays disabled.
+For a clean start without Health Connect access, run `.\android\Verify-Instrumentation.ps1 -Scope Local`. This uses the isolated verification profile. It starts with no permissions, cancels the steps and blood oxygen disclosures, creates a fictional note, selects it for Visit Mode, reviews a PDF and checks that external handoff stays disabled.
 
 For text scaling and tap targets, run `.\android\Verify-Instrumentation.ps1 -Scope Phone` and `.\android\Verify-Instrumentation.ps1 -Scope Wear`. The phone tests use 200% text for the visit and confirmation controls. The round watch test uses 150% for a simulated pending mark and actions. These tests leave the walkthrough profiles alone.
 

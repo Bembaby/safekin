@@ -50,8 +50,11 @@ class PrivatePhoneTest {
     fun playReleaseIgnoresOptionalReadsEvenWhenThePhoneSupportsThem() = runBlocking {
         val port =
             object : HealthPort by unused() {
-                override suspend fun access() =
-                    granted.copy(historySupported = true, history = true)
+                override suspend fun access() = granted.copy(
+                    granted = setOf(Metric.STEPS, Metric.STEP_CADENCE, Metric.OXYGEN),
+                    historySupported = true,
+                    history = true
+                )
             }
         val access = ForegroundPort(port).access()
         assertEquals(Access(true, setOf(Metric.STEPS)), access)

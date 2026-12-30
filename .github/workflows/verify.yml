@@ -113,7 +113,7 @@ jobs:
         run: |
           bash ./gradlew --no-daemon --console=plain \
             :spotlessCheck :verifyModuleBoundaries :core:link:testDebugUnitTest \
-            :core:domain:check :feature:reports:test :checkin-contract:test \
+            :core:domain:check :core:healthconnect:testDebugUnitTest :feature:reports:test :checkin-contract:test \
             :phone:assembleLabDebug :phone:assembleDeviceDebug :wear:assembleDebug \
             :phone:assembleDevicePilot :phone:lintDevicePilot :phone:test :core:security:assembleDebugAndroidTest \
             :phone:assemblePairedDebug :phone:assemblePairedDebugAndroidTest :phone:lintPairedDebug \

@@ -18,8 +18,11 @@ import dev.safekin.domain.Reading
 import dev.safekin.domain.RecordPage
 import dev.safekin.domain.Recording
 import dev.safekin.domain.RefreshStatus
+import dev.safekin.domain.Sample
 import dev.safekin.domain.Selection
+import dev.safekin.domain.SleepPhase
 import dev.safekin.domain.Source
+import dev.safekin.domain.Stage
 import dev.safekin.domain.StepTotal
 import java.io.IOException
 import java.time.Clock
@@ -107,6 +110,100 @@ class ImportRecoveryTest {
     private suspend fun Vault.summary(metric: Metric = heart, date: LocalDate = day): Day {
         val period = Period(date, date)
         return history(period).series(metric, period).single()
+    }
+
+    @Test
+    fun separateAndroidGrantFromOptInAndApplyPointCorrectionsAcrossMidnight() = runBlocking {
+        val oxygen = Metric.OXYGEN
+        val origin = Source("synthetic", Recording.AUTOMATIC, "Example")
+        val midnight = today.atStartOfDay(zone).toInstant()
+        fun point(time: Instant, value: Double) = Reading(
+            "oxygen",
+            oxygen,
+            origin,
+            time,
+            time,
+            samples = listOf(Sample(time, value))
+        )
+        provider.permissions = Access(true, setOf(oxygen, steps, Metric.STEP_CADENCE))
+        provider.scan = { RecordPage(listOf(point(midnight.minusSeconds(1), 97.25)), null) }
+        open().use { vault ->
+            vault.setup(steps)
+            assertEquals(RefreshStatus.DENIED, vault.runImport(Metric.STEP_CADENCE))
+            assertEquals(RefreshStatus.DENIED, vault.runImport(oxygen))
+            assertTrue(provider.captures.isEmpty())
+            vault.setup(oxygen)
+            assertEquals(RefreshStatus.COMPLETE, vault.runImport(oxygen))
+            assertEquals(97.25, vault.summary(oxygen).readings.single().median)
+            val plan = Selection(Period(day, today), metrics = setOf(oxygen), detail = true)
+            vault.saveSelection(plan, vault.profile().revision)
+            val corrected = point(midnight, 96.5)
+            provider.change =
+                {
+                    DeltaPage(
+                        listOf(Mutation.Put(corrected), Mutation.Put(corrected)),
+                        "corrected",
+                        false
+                    )
+                }
+            assertEquals(RefreshStatus.COMPLETE, vault.runImport(oxygen))
+            assertNull(vault.profile().saved)
+            assertEquals(Issue.MISSING, vault.summary(oxygen).reason)
+            assertEquals(Issue.PROVISIONAL, vault.summary(oxygen, today).reason)
+            assertEquals(listOf(corrected), vault.visit(plan, true).observations)
+            provider.change = { DeltaPage(listOf(Mutation.Remove(corrected.id)), "deleted", false) }
+            assertEquals(RefreshStatus.COMPLETE, vault.runImport(oxygen))
+            assertNull(vault.cursor(oxygen).state.latest)
+            assertTrue(vault.visit(plan, true).observations.isEmpty())
+            assertEquals(Issue.MISSING, vault.summary(oxygen, today).reason)
+        }
+    }
+
+    @Test
+    fun missingFeatureAndPermissionStopReadsBeforeScanning() = runBlocking {
+        val metric = Metric.SKIN_TEMPERATURE
+        open().use { vault ->
+            vault.setup(metric)
+            provider.permissions = Access(true, unsupported = setOf(metric))
+            assertEquals(RefreshStatus.UNAVAILABLE, vault.runImport(metric))
+            provider.permissions = Access(true)
+            assertEquals(RefreshStatus.DENIED, vault.runImport(metric))
+            assertTrue(provider.pages.isEmpty() && provider.captures.isEmpty())
+        }
+    }
+
+    @Test
+    fun lateStagesUpdateAnExistingSessionAndDisappearWithAnIdOnlyDeletion() = runBlocking {
+        val metric = Metric.SLEEP
+        val night = Reading(
+            "night",
+            metric,
+            Source("synthetic", Recording.AUTOMATIC),
+            at.minusSeconds(9 * 3600),
+            at
+        )
+        val revised = night.copy(stages = listOf(Stage(at.minusSeconds(2100), at, SleepPhase.REM)))
+        val plan = Selection(Period(day, day), metrics = setOf(metric), stageSummary = true)
+        provider.permissions = Access(true, setOf(metric))
+        provider.scan = { RecordPage(listOf(night), null) }
+        open().use { vault ->
+            vault.setup(metric)
+            assertEquals(RefreshStatus.COMPLETE, vault.runImport(metric))
+            assertEquals("NO_STAGES", vault.summary(metric).sleepDetail?.status)
+            vault.saveSelection(plan, vault.profile().revision)
+            provider.change = { DeltaPage(listOf(Mutation.Put(revised)), "revised", false) }
+            assertEquals(RefreshStatus.COMPLETE, vault.runImport(metric))
+            assertNull(vault.profile().saved)
+            val visit = vault.visit(plan, true)
+            assertTrue(visit.observations.isEmpty())
+            assertEquals(revised.stageSummary, visit.days.single().sleepDetail)
+            assertEquals(32400L, visit.days.single().total)
+            assertEquals(2100L, visit.days.single().sleepDetail?.seconds?.get(SleepPhase.REM))
+            provider.change = { DeltaPage(listOf(Mutation.Remove(night.id)), "gone", false) }
+            assertEquals(RefreshStatus.COMPLETE, vault.runImport(metric))
+            assertNull(vault.summary(metric).sleepDetail)
+            assertNull(vault.summary(metric).total)
+        }
     }
 
     private fun pulse(id: String = "alpha", bpm: Long = 76L, time: Instant = at) = Reading(

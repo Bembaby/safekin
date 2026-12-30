@@ -35,6 +35,7 @@ if (!$dir.PSIsContainer -or $dir.Attributes -band [IO.FileAttributes]::ReparsePo
 }
 $names = @(
     'summary-LETTER.pdf', 'summary-A4.pdf', 'full-LETTER.pdf', 'full-A4.pdf',
+    'sleep-LETTER.pdf', 'sleep-A4.pdf', 'wearable.csv',
     'daily.csv', 'activity.csv', 'blood_pressure.csv', 'heart_rate.csv',
     'sleep_sessions.csv', 'sleep_stages.csv'
 )
@@ -51,13 +52,18 @@ foreach ($name in $names) {
             throw 'The synthetic record marker is missing.'
         }
         if ($name -eq 'daily.csv' -and $entries.Count -ne 105) {throw 'Missing daily example rows.'}
+        if ($name -eq 'wearable.csv' -and ($entries.Count -ne 16 -or
+            @($entries | Where-Object { $_.metric -notin @('OXYGEN','RESPIRATION') }).Count)) {
+            throw 'Unexpected sleep example readings.'
+        }
         $rows += $entries.Count
     }
 }
-if ($rows -ne 112) {throw 'The example row count changed. Review the fixture before opening.'}
-Write-Host 'Verified four PDF files and six CSV files with 112 fictional rows.'
+if ($rows -ne 128) {throw 'The example row count changed. Review the fixture before opening.'}
+Write-Host 'Verified six PDF files and seven CSV files with 128 fictional rows.'
 Write-Host "Visit examples ready in $folder"
 Write-Host 'Start with summary-LETTER.pdf. Compare the full report with daily.csv.'
+Write-Host 'Review the separate seven-day sleep example in sleep-LETTER.pdf and wearable.csv.'
 if (!$PrepareOnly) {
     # The user chose the visit launcher. Select the summary without launching a file handler.
     $summary = Join-Path $folder 'summary-LETTER.pdf'

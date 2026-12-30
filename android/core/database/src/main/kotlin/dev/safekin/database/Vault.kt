@@ -17,8 +17,10 @@ import dev.safekin.domain.Recording
 import dev.safekin.domain.RefreshStatus
 import dev.safekin.domain.Retention
 import dev.safekin.domain.Selection
+import dev.safekin.domain.Shape
 import dev.safekin.domain.Visit
 import dev.safekin.domain.buildVisit
+import dev.safekin.domain.sleep
 import java.io.Closeable
 import java.time.Clock
 import java.time.LocalDate
@@ -247,6 +249,7 @@ private constructor(
             val current = today(p)
             val cursors = dao.checkpoints(STORE).associate { it.metric to it.model() }
             val states = dao.days(p.zone.id, maxOf(start, p.cutoff(Category.TOTALS, current)), end)
+                .filter { selection == null || it.metric in selection.metrics }
             val rows =
                 states
                     .map { it.key }
@@ -270,7 +273,13 @@ private constructor(
             History(
                 p,
                 states.map { state ->
-                    val day = state.model(rows[state.key])
+                    val original = rows[state.key]
+                    val row = if (state.day < p.cutoff(Category.DETAILS, current)) {
+                        original?.copy(expired = true, stageTotals = null, sampleTimes = null)
+                    } else {
+                        original
+                    }
+                    val day = state.model(row)
                     val unknownBefore = cursors[state.metric]?.repairBefore
                     if (unknownBefore != null && day.date < unknownBefore) {
                         day.copy(
@@ -278,8 +287,47 @@ private constructor(
                             sessions = 0,
                             sources = emptySet(),
                             heart = emptyList(),
+                            readings = emptyList(),
+                            sleepDetail = null,
                             reason = Issue.UNVERIFIED
                         )
+                    } else if (day.metric == Metric.SLEEP && day.total != null) {
+                        val expired =
+                            day.detailExpired || state.day < p.cutoff(Category.DETAILS, current) ||
+                                state.day < p.cutoff(Category.SESSIONS, current)
+                        when {
+                            expired -> day.copy(detailExpired = true, sleepDetail = null)
+
+                            selection?.stageSummary == false -> day.copy(sleepDetail = null)
+
+                            day.sleepDetail != null || day.sources.size != 1 -> day
+
+                            else -> {
+                                // Older databases have the original stages but no daily breakdown.
+                                val sessions = dao.records(
+                                    STORE,
+                                    Metric.SLEEP,
+                                    state.day,
+                                    state.day,
+                                    MAX_RECORDS + 1
+                                )
+                                val rebuilt =
+                                    sleep(
+                                        day.date,
+                                        payloads(sessions, p, current),
+                                        p.zone,
+                                        current,
+                                        p.writer
+                                    )
+                                if (rebuilt.total == day.total && rebuilt.sources == day.sources &&
+                                    rebuilt.sessions == day.sessions
+                                ) {
+                                    day.copy(sleepDetail = rebuilt.sleepDetail)
+                                } else {
+                                    day
+                                }
+                            }
+                        }
                     } else {
                         day
                     }
@@ -297,7 +345,7 @@ private constructor(
         val now = clock.instant()
         val period = selection.period
         val history = readRange(period, selection)
-        val records = mutableListOf<Reading>()
+        val candidates = mutableListOf<RecordRow>()
         if (selection.detail) {
             for (metric in selection.metrics) {
                 val rows =
@@ -309,15 +357,16 @@ private constructor(
                         MAX_RECORDS + 1
                     )
                 val verifiedFrom = history.imports[metric]?.repairBefore
-                val candidates = rows.filter { row ->
+                rows.filterTo(candidates) { row ->
                     (verifiedFrom == null || row.firstDay >= verifiedFrom.epoch()) &&
                         (metric != Metric.SLEEP || p.writer == null || row.writer == p.writer)
                 }
-                if (rows.size > MAX_RECORDS) throw SelectionTooLarge()
-                records += payloads(candidates, p, today(p))
-                if (records.size > MAX_RECORDS) throw SelectionTooLarge()
+                if (rows.size > MAX_RECORDS || candidates.size > MAX_RECORDS) {
+                    throw SelectionTooLarge()
+                }
             }
         }
+        val records = payloads(candidates, p, today(p), selection.stageSummary)
         if (p.revision != history.profile.revision || p.revision != profile().revision) {
             throw StaleSelection()
         }
@@ -334,7 +383,8 @@ private constructor(
     internal suspend fun payloads(
         rows: List<RecordRow>,
         p: LocalProfile,
-        current: LocalDate
+        current: LocalDate,
+        includeStages: Boolean = true
     ): List<Reading> {
         if (rows.size > MAX_RECORDS) throw SelectionTooLarge()
         val detail = p.cutoff(Category.DETAILS, current)
@@ -342,23 +392,48 @@ private constructor(
         val items = rows.filter {
             it.start != null &&
                 when (it.metric) {
-                    Metric.HEART -> it.lastDay >= detail
                     Metric.STEPS -> it.firstDay >= detail
                     Metric.SLEEP -> it.lastDay >= sessions
+                    else -> it.lastDay >= detail
                 }
         }
         var count = 0
         return items.chunked(250).flatMap { page ->
-            val ids = page.map { it.id }
-            count += dao.pulseCount(ids) + dao.stageCount(ids)
+            val heartIds = page.filter { it.metric == Metric.HEART }.map { it.id }
+            val sleepIds = page.filter {
+                includeStages && it.metric == Metric.SLEEP && it.lastDay >= detail
+            }.map { it.id }
+            val sampleIds = page.filter { it.metric.shape != Shape.CORE }.map { it.id }
+            if (heartIds.isNotEmpty()) count += dao.pulseCount(heartIds)
+            if (sleepIds.isNotEmpty()) count += dao.stageCount(sleepIds)
+            if (sampleIds.isNotEmpty()) count += dao.sampleCount(sampleIds)
             if (count > MAX_CHILDREN) throw SelectionTooLarge()
-            val pulses = dao.pulses(ids).filter { it.day >= detail }.groupBy { it.recordId }
-            val stages = dao.stages(ids).groupBy { it.sessionId }
+            val pulses = if (heartIds.isEmpty()) {
+                emptyMap()
+            } else {
+                dao.pulses(heartIds).filter { it.day >= detail }.groupBy { it.recordId }
+            }
+            val stages = if (sleepIds.isEmpty()) {
+                emptyMap()
+            } else {
+                dao.stages(sleepIds).groupBy { it.sessionId }
+            }
+            val samples = if (sampleIds.isEmpty()) {
+                emptyMap()
+            } else {
+                dao.samples(sampleIds).filter { it.day >= detail }.groupBy { it.recordId }
+            }
             page.map { record ->
-                record.model(
+                val reading = record.model(
                     pulses[record.id].orEmpty(),
-                    if (record.lastDay >= detail) stages[record.id].orEmpty() else emptyList()
+                    stages[record.id].orEmpty(),
+                    samples[record.id].orEmpty()
                 )
+                if (record.metric == Metric.SLEEP && record.lastDay < detail) {
+                    reading.copy(stagesExpired = true)
+                } else {
+                    reading
+                }
             }
         }
     }
@@ -387,6 +462,7 @@ private constructor(
         dao.pruneMoments(updated.cutoff(Category.MARKS, current))
         dao.pruneTotals(summaries)
         dao.prunePulses(details)
+        dao.pruneSamples(details)
         dao.pruneStages(details)
         dao.markStages(details)
         dao.expireDetail(details)

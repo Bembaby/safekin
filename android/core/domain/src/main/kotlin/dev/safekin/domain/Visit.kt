@@ -6,12 +6,12 @@ import java.time.ZoneId
 import java.util.UUID
 
 enum class Template(val title: String, val metrics: Set<Metric>, val cuff: Boolean) {
-    GENERAL("General doctor visit", Metric.entries.toSet(), true),
+    GENERAL("General doctor visit", Metric.standard, true),
     HEART("Cardiovascular", setOf(Metric.HEART), true),
     SLEEP("Sleep", setOf(Metric.SLEEP), false),
     ACTIVITY("Activity and mobility", setOf(Metric.STEPS), false),
     SYMPTOMS("Symptom history", emptySet(), false),
-    COMPLETE("Comprehensive", Metric.entries.toSet(), true),
+    COMPLETE("Comprehensive", Metric.standard, true),
     CUSTOM("Custom", emptySet(), false)
 }
 
@@ -25,7 +25,8 @@ data class Selection(
     val name: String = "",
     val age: Int? = null,
     val compare: Boolean = true,
-    val detail: Boolean = false
+    val detail: Boolean = false,
+    val stageSummary: Boolean = template == Template.SLEEP || detail
 ) {
     init {
         require(question.length <= 280 && name.length <= 80 && (age == null || age in 18..130))
@@ -70,13 +71,17 @@ fun buildVisit(
     val period = selection.period
     val today = prepared.atZone(zone).toLocalDate()
     require(period.last <= today)
-    val days = selection.metrics.sorted().flatMap { history.series(it, period) }
+    val days = selection.metrics.sorted().flatMap { metric ->
+        history.series(metric, period).map {
+            if (it.detailExpired || !selection.stageSummary) it.copy(sleepDetail = null) else it
+        }
+    }
     val comparison = mutableMapOf<Metric, Comparison>()
     if (selection.compare) {
         val end = minOf(period.last, today.minusDays(1))
         val fixed = Period.closed(end.plusDays(1), 35)
         if (fixed.first in period && end in period) {
-            for (metric in selection.metrics - Metric.HEART) {
+            for (metric in selection.metrics.filter { it.comparable }) {
                 val rows = history.series(metric, fixed)
                 comparison[metric] = comparePeriods(rows.take(28), rows.takeLast(7))
             }
@@ -99,11 +104,32 @@ fun buildVisit(
                     // A total for a crossing interval cannot be split into observed parts.
                     Metric.STEPS -> record.takeIf { it.start >= from && it.end <= until }
 
-                    Metric.SLEEP -> record.takeIf { it.end >= from && it.end < until }
+                    Metric.SLEEP -> {
+                        if (record.end < from || record.end >= until ||
+                            (
+                                history.profile.writer != null &&
+                                    record.source.writer != history.profile.writer
+                                )
+                        ) {
+                            return@mapNotNull null
+                        }
+                        if (selection.stageSummary) record else record.copy(stages = emptyList())
+                    }
 
                     Metric.HEART -> {
                         val selected = record.pulses.filter { it.at >= from && it.at < until }
                         if (selected.isEmpty()) null else record.copy(pulses = selected)
+                    }
+
+                    else -> when (record.metric.shape) {
+                        Shape.INTERVAL -> record.takeIf { it.start >= from && it.end <= until }
+
+                        Shape.POINT -> record.takeIf { it.start >= from && it.start < until }
+
+                        else -> {
+                            val selected = record.samples.filter { it.at >= from && it.at < until }
+                            if (selected.isEmpty()) null else record.copy(samples = selected)
+                        }
                     }
                 }
             }

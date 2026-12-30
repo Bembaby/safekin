@@ -96,16 +96,16 @@ pid=''
 trap stop_device EXIT
 start_device SafeKinCheckPhone 5572 'system-images;android-36;google_apis;x86_64' pixel_6
 install_apk android/core/database/build/outputs/apk/androidTest/debug/database-debug-androidTest.apk
-check_suite dev.safekin.database 9
+check_suite dev.safekin.database 12
 install_apk android/core/data/build/outputs/apk/androidTest/debug/data-debug-androidTest.apk
-check_suite dev.safekin.data 13
+check_suite dev.safekin.data 16
 install_apk android/core/security/build/outputs/apk/androidTest/debug/security-debug-androidTest.apk
 check_suite dev.safekin.security 3
 install_apk android/core/link/build/outputs/apk/androidTest/debug/link-debug-androidTest.apk
 check_suite dev.safekin.link 2
 install_apk android/phone/build/outputs/apk/lab/debug/phone-lab-debug.apk
 install_apk android/phone/build/outputs/apk/androidTest/lab/debug/phone-lab-debug-androidTest.apk
-check_suite dev.safekin.trial 8
+check_suite dev.safekin.trial 10
 install_apk android/phone/build/outputs/apk/device/debug/phone-device-debug.apk
 install_apk android/phone/build/outputs/apk/androidTest/device/debug/phone-device-debug-androidTest.apk
 check_suite dev.safekin.local 1

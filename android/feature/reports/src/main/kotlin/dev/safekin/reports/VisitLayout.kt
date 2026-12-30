@@ -72,8 +72,8 @@ internal class VisitLayout(
         y += 21
     }
 
-    fun appendixSection(title: String) {
-        if (page.index == 0 || limit - y < 175) next(title) else heading(title, 130)
+    fun appendixSection(title: String, minimumSpace: Int = 175) {
+        if (page.index == 0 || limit - y < minimumSpace) next(title) else heading(title, 130)
     }
 
     private fun wrap(text: String, face: Face, size: Int): List<String> {

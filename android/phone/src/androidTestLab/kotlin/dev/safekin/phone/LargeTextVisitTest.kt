@@ -83,6 +83,38 @@ class LargeTextVisitTest {
     }
 
     @Test
+    fun estimatedStagesAndGapsRemainReadableWithLargeText() {
+        openWithLargeText()
+        press("Measurement", true)
+        press("Sleep sessions")
+        find("Estimated sleep stages")
+        checkLabel("Estimated sleep stages")
+        checkLabel("REM")
+        checkLabel("Light")
+        checkLabel("Deep")
+        checkLabel("Awake")
+        checkLabel("Unclassified")
+        checkLabel("0h 15m")
+        checkLabel("Stage estimates on 5 of the last 7 closed dates.", true)
+        press("Review sleep history")
+        find("History")
+        checkLabel("No stage estimates recorded.")
+        press("Sleep view", true)
+        press("REM")
+        find("REM time on 5 of 7 dates.")
+        checkLabel("REM time on 5 of 7 dates.")
+        checkLabel("Stage not reported")
+        checkLabel("Longest in this range", true)
+        press("Navigate · History", true)
+        press("Home")
+        press("Measurement", true)
+        press("Blood oxygen")
+        find("Latest reading", true)
+        checkLabel("97 %")
+        checkLabel("Latest reading", true)
+    }
+
+    @Test
     fun reviewTheEntireErasureWarningAndCancelWithLargeText() {
         openWithLargeText()
         press("Navigate · Home", true)

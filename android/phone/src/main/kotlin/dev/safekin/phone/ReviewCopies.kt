@@ -441,7 +441,7 @@ private fun CsvRows(file: PreparedFile, dataset: Dataset, seen: () -> Unit) {
     LaunchedEffect(file) { seen() }
     val last = minOf(index + 2, file.rowCount)
     Info("Rows $index to $last of ${file.rowCount}")
-    Detail("UTF-8, schema 1. ${dataset.description}")
+    Detail("UTF-8, schema ${file.text(1).substringBefore(',')}. ${dataset.description}")
     Section("Fields in file order") {
         Code(file.text(0))
     }

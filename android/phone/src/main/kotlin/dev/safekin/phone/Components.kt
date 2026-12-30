@@ -102,9 +102,13 @@ internal fun Double.measure(metric: Metric) = when (metric) {
         "${seconds / 3600}h ${(seconds % 3600) / 60}m" +
             if (this % 60 != 0.0) " ${(this % 60).number()}s" else ""
     }
+
+    else -> number() + " " + metric.unit
 }
 
 internal fun Day.formatted() = when {
+    readings.isNotEmpty() -> readings.sumOf { it.count }.countLabel("reading")
+
     metric == Metric.HEART && heart.isNotEmpty() ->
         heart.sumOf { it.count }.toString() + " samples"
 

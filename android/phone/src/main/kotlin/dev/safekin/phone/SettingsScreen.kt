@@ -66,6 +66,13 @@ fun SettingsScreen(s: PhoneState, model: VisitModel, go: (Destination) -> Unit) 
                 }
         )
         Info("Choose how long to keep each category. Shortening a period can remove older records.")
+        if (PRIVATE_READS) {
+            Detail(
+                "Stage times and individual readings expire with detail. " +
+                    "Daily summaries can keep the last reading or pressure pair for each day. " +
+                    "Shorten Daily summaries to remove them."
+            )
+        }
         Category.entries.forEach { category ->
             val policy = p.retention.getValue(category)
             Option(

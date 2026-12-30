@@ -52,7 +52,7 @@ class HistoryRepository(
         val p = profile()
         if (port is ExamplePort) {
             port.select(p.scenario)
-            if (!p.onboarded) {
+            if (!p.onboarded || p.imports != Metric.entries.toSet()) {
                 preferences(Metric.entries.toSet(), true, false, null, null)
             }
             if (

@@ -17,10 +17,11 @@ internal fun exampleSummary() = Selection(
 
 internal fun exampleComplete() = exampleSummary()
     .copy(
-        metrics = Metric.entries.toSet(),
+        metrics = Metric.standard,
         template = Template.COMPLETE,
         includeCuff = true,
-        detail = true
+        detail = true,
+        stageSummary = true
     )
 
 /** Developer demonstration built only from test resources. There is no file or device input. */
@@ -45,14 +46,18 @@ fun main() {
 
     val brief = example(exampleSummary())
     val complete = example(exampleComplete())
-    check(brief.synthetic && complete.synthetic)
+    val sleep = sleepExample()
+    val readings = sleepExample(detail = true)
+    check(brief.synthetic && complete.synthetic && sleep.synthetic && readings.synthetic)
     for (paper in Paper.entries) {
         write("summary-$paper.pdf", pdf(brief, paper, false))
         write("full-$paper.pdf", pdf(complete, paper, true))
+        write("sleep-$paper.pdf", pdf(sleep, paper, true))
     }
     for (kind in Dataset.entries) {
-        check(kind.available(complete))
-        write(kind.filename, csv(complete, kind))
+        val selection = if (kind == Dataset.WEARABLE) readings else complete
+        check(kind.available(selection))
+        write(kind.filename, csv(selection, kind))
     }
     println("Fictional visit files written to $folder")
 }

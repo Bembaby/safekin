@@ -2,7 +2,7 @@
 
 The [local walkthrough](../../TESTING.md) includes read-only Visit Mode and review of generated files. SafeKin Private and both debug builds can preview a file. Only the synthetic lab registers a temporary provider and permits exporting. Keep real records out of file handoffs until [accessible document structure](ui-and-accessibility.md#verification-and-release), provider behavior and the separate privacy review are complete.
 
-The lab accepts `visit.pdf` or one of the six [CSV datasets](../../android/feature/reports/src/main/kotlin/dev/safekin/reports/Csv.kt). A save opens the system picker at Downloads. A single in-memory request expires after two minutes and cannot be reused for an equal-looking replacement. Require one local document, a trusted system provider, a read and write grant, an empty file and the original name or a system duplicate suffix. Reject directory grants, selectors, alternate clips, extra URI parameters and mismatched media types. The Android 16 emulator reported `text/comma-separated-values` for a requested `text/csv` file. Accept that alias for CSV only. Recheck the visit before and after writing, sync the descriptor and compare its length with the preview. A canceled or rejected selection can leave an empty document. Sharing is a separate lab action that grants temporary read access to one exact URI. A recipient can retain bytes it has already read.
+The lab accepts `visit.pdf` or one of the seven [CSV datasets](../../android/feature/reports/src/main/kotlin/dev/safekin/reports/Csv.kt). A save opens the system picker at Downloads. A single in-memory request expires after two minutes and cannot be reused for an equal-looking replacement. Require one local document, a trusted system provider, a read and write grant, an empty file and the original name or a system duplicate suffix. Reject directory grants, selectors, alternate clips, extra URI parameters and mismatched media types. The Android 16 emulator reported `text/comma-separated-values` for a requested `text/csv` file. Accept that alias for CSV only. Recheck the visit before and after writing, sync the descriptor and compare its length with the preview. A canceled or rejected selection can leave an empty document. Sharing is a separate lab action that grants temporary read access to one exact URI. A recipient can retain bytes it has already read.
 
 During Visit Mode a revised history, changed day or failed reload clears the outdated view. The app shows a pause screen with an explicit exit. A background change cannot return the screen directly to the journal or navigation. The pause screen does not authenticate whoever is holding an unlocked phone.
 
@@ -61,7 +61,7 @@ Show preparation time separately from the latest observation and last successful
 | Heart rate | Timestamped points and daily ranges with sample counts. Separate exercise, explicitly reported resting and other sources or contexts. Never connect unknown intervals or infer wear time. |
 | Blood pressure | Keep systolic and diastolic together at the same measurement time. Show mmHg, manual origin and selected context. |
 | Activity | Daily step bars with period medians and source changes. Identify combined totals that may include the phone. Keep underlying activity intervals distinct from [Health Connect aggregates](https://developer.android.com/health-and-fitness/health-connect/aggregate-data). |
-| Sleep | Session duration bars and a separate stage timeline. Show naps, missing stages, gaps and overlaps. Recorded session duration can include awake time. |
+| Sleep | Show session duration and a separate daily breakdown of estimates. The phone can plot one selected phase across dates. The daily PDF table shows durations. Exact stage intervals require the retained detail and stage choices. Include naps, missing stages, gaps and overlaps. Recorded session duration can include awake time. |
 | Symptoms and events | Dated entries in chronological order with their source. Preserve the distinction between event time and entry time. Timing alone cannot establish a cause. |
 | Comparisons and availability | Side-by-side periods with dates, units, counts, exclusions and a calendar of usable, partial and missing days. |
 
@@ -96,7 +96,8 @@ Use UTF-8, stable headers, comma delimiters, consistent field counts and [RFC 41
 | --- | --- |
 | `daily.csv` | One selected daily result per reporting date, metric and applicable source group or statistic. Include gap rows for requested days without usable totals. |
 | `heart_rate.csv` | One retained timed sample, bpm, source category, measurement context and quality. |
-| `blood_pressure.csv` | One paired systolic and diastolic measurement with timestamp, mmHg and method. |
+| `blood_pressure.csv` | One manual systolic and diastolic pair with timestamp, mmHg and method. |
+| `wearable.csv` | One selected, retained [additional measurement](health-data.md#wearable-readings-on-the-phone) or point of a series. Include the time, an interval end when applicable, units, source reference and relevant qualifier. Keep imported pressure pairs and skin temperature changes with their optional baseline intact. |
 | `sleep_sessions.csv` | One session with start, end, elapsed seconds, reporting date, source and a reference unique within this export for its stages. |
 | `sleep_stages.csv` | One retained stage interval with stage code, boundaries and the matching session reference. Never infer a missing stage. |
 | `activity.csv` | One selected recorded activity interval with its metric, units, source and quality. These rows may overlap. Never add them to the combined daily total. |
@@ -104,6 +105,14 @@ Use UTF-8, stable headers, comma delimiters, consistent field counts and [RFC 41
 Include schema version, preparation time, reporting date and zone, source category, applicable calculation versions, quality, eligibility and exclusion reasons as appropriate. Use a blank numeric field and an explicit status for a gap. A missing sleep day has a blank session count. A reported zero is numeric. Keep unavailable or expired detail visible in the preview. File-local references must not expose provider IDs, database keys or stable device identifiers.
 
 Exclude patient identifiers, questions, unrestricted text and journal contents in V1, even when selected for the PDF. Use validated numbers, dates and controlled codes. Map incoming labels to approved values. Reject unexpected cells or unsafe text before writing the file. Quoting alone cannot prevent [spreadsheet formula interpretation](https://owasp.org/www-community/attacks/CSV_Injection). Treat all files as sensitive, including those without a name.
+
+### Sleep and additional measurements
+
+The Sleep template starts with estimated stages selected. The wearer can turn them off independently. General visits keep the original categories and leave stages off. Selecting a new measurement in Settings never adds it to a visit automatically. Selecting a report section never grants a read. Stage totals require sleep and the stage choice. Raw stages also require retained detail. Show coverage by date, the latest available session date and its stage times when available. Use the daily appendix to inspect other dates. Keep unspecified sleep separate from light, deep and REM. Preserve gaps and conflicts.
+
+`daily.csv` uses schema 2 when the report includes estimated stages or additional measurements. Otherwise it keeps schema 1. Schema 2 adds stage status, per-stage and unclassified seconds, measurement qualifier, baseline, latest value, optional diastolic value and first and last sample instants. A blank stage field means the stage had no usable reported duration. A pressure quantity is the systolic member of the last actual pair. Other additional quantities are medians of samples or of individual intervals for that group. When detail expires, stage seconds and additional measurement times are blank. The daily result can still show the latest value or pressure pair until the daily summary expires.
+
+`wearable.csv` uses its own schema 1 and requires retained detail. Both files exclude writer names and stable IDs. The private phone previews these reports locally.
 
 ## File handoff and privacy
 

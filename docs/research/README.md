@@ -38,6 +38,16 @@ Include the last successful import, dates and time zone. Name the source, device
 | ECG and rhythm events | Keep the original report with its source. Samsung Health Monitor can produce an [ECG PDF on eligible setups](https://www.samsung.com/us/support/answer/ANS10003433/). | Confirm phone, region and model eligibility. Automatic ECG and alert imports remain unverified. |
 | HRV, respiration and temperature | Check each writer and method first. Keep RMSSD separate from SDNN and wrist skin temperature separate from body temperature. | Verify actual exports, units and whether each value is a sample, nightly estimate or deviation. |
 
+### What the phone can show about sleep
+
+**Documented support.** Samsung lists sleep sessions and stages in its [Health Connect mapping](https://developer.samsung.com/health/blog/en/accessing-samsung-health-data-through-health-connect). Android describes stage intervals within [sleep sessions](https://developer.android.com/health-and-fitness/health-connect/features/sleep-sessions). A record type alone cannot establish whether this watch and its paired phone supply those intervals or any specific overnight vital signs.
+
+**SafeKin behavior.** The [phone rules](../architecture/health-data.md#wearable-readings-on-the-phone) separate session time, estimated stages and individual measurements. Only a light, deep or REM interval counts toward specific stage coverage. A missing interval supplies no stage estimate. A respiratory rate reading supplies no count of breathing pauses. Review the separate [fictional example](../../TESTING.md#generate-visit-examples) to see how these gaps appear. The software does not calculate an apnea index, assess frailty or recommend treatment. See [A29, A32, S01, S02 and S09](evidence.csv).
+
+**Physical observations.** No result from the target hardware is established here. Record availability, source and delay separately using the [device checklist](../verification/device-check.md). Keep personal results off the checklist and outside this repository.
+
+### Limits on collection
+
 Three limits affect the architecture.
 
 1. **A watch app has a separate job.** The proposed [Mark this moment](../architecture/wear-os.md) action records a time for later context on the phone. S26 and S27 describe transport and power guidance. S28 records the design for testing. Wear OS [passive monitoring](https://developer.android.com/health-and-fitness/health-services/compatibility) can batch readings. Samsung's [advertised sampling rates](https://developer.samsung.com/health/sensor/guide/data-specifications.html) describe specific trackers. They cannot predict Health Connect cadence. Both the [watch Sensor SDK](https://developer.samsung.com/health/sensor/guide/developer-mode.html) and the [phone Data SDK](https://developer.samsung.com/health/data/process.html) have partner requirements for distribution.

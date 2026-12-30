@@ -26,9 +26,9 @@ import dev.safekin.domain.Note
 import dev.safekin.domain.Period
 import dev.safekin.domain.RefreshStatus
 import dev.safekin.domain.Selection
+import dev.safekin.domain.Shape
 import dev.safekin.domain.Template
 import dev.safekin.domain.Visit
-import dev.safekin.domain.stages
 import java.time.LocalDate
 import java.util.UUID
 
@@ -90,6 +90,7 @@ fun ReportsScreen(s: PhoneState, model: VisitModel) {
     var age by remember { mutableStateOf(saved?.age?.toString().orEmpty()) }
     var showId by remember { mutableStateOf(identifier.isNotEmpty() || age.isNotEmpty()) }
     var details by remember { mutableStateOf(saved?.detail ?: false) }
+    var stageSummary by remember { mutableStateOf(saved?.stageSummary ?: false) }
     var compare by remember { mutableStateOf(saved?.compare ?: true) }
     var range by remember { mutableStateOf(if (saved == null) Range.STANDARD else Range.CUSTOM) }
     var first by remember {
@@ -117,7 +118,8 @@ fun ReportsScreen(s: PhoneState, model: VisitModel) {
                     if (showId) identifier else "",
                     if (showId) age.toIntOrNull() else null,
                     canCompare && compare,
-                    details
+                    details,
+                    stageSummary && Metric.SLEEP in selected
                 )
             }
                 .getOrNull()
@@ -138,6 +140,7 @@ fun ReportsScreen(s: PhoneState, model: VisitModel) {
             template = it
             selected = it.metrics
             includeCuff = it.cuff
+            stageSummary = it == Template.SLEEP
             noteIds = emptySet()
         }
         Option("Dates", Range.entries, range, Range::title) {
@@ -177,9 +180,17 @@ fun ReportsScreen(s: PhoneState, model: VisitModel) {
             Detail("Dates use ${s.zone.id}.")
             if (period.last == s.today) Info("Today is still in progress.")
         }
-        if (canCompare) {
+        if (Metric.SLEEP in selected) {
+            OptionSwitch("Include estimated sleep stages", stageSummary) { stageSummary = it }
+            if (stageSummary) {
+                Detail(
+                    "Shows stage totals and gaps by end date. Individual intervals require retained detail."
+                )
+            }
+        }
+        if (canCompare && selected.any { it.comparable }) {
             OptionSwitch("Compare 7 closed days with the previous 28", compare) { compare = it }
-        } else {
+        } else if (selected.any { it.comparable }) {
             Info("The full comparison requires 35 closed days in your selection.")
         }
         Secondary(if (advanced) "Hide options" else "Choose sections and context") {
@@ -189,16 +200,17 @@ fun ReportsScreen(s: PhoneState, model: VisitModel) {
     if (advanced) {
         Panel {
             Title("Measurements")
-            Metric.entries.forEach { m ->
+            s.visibleMetrics().forEach { m ->
                 OptionSwitch(m.title, m in selected) {
                     selected = if (it) selected + m else selected - m
+                    if (!it && m == Metric.SLEEP) stageSummary = false
                 }
             }
             OptionSwitch("Manual cuff readings", includeCuff) { includeCuff = it }
             OptionSwitch("Include retained detail", details) { details = it }
             if (details) {
                 Info(
-                    "Sleep is assigned by end date and can start earlier. Only whole activity intervals and heart samples inside the dates are included."
+                    "Sleep is assigned by end date and can start earlier. Other detail includes only whole intervals and samples inside the dates."
                 )
             }
         }
@@ -249,6 +261,7 @@ fun ReportsScreen(s: PhoneState, model: VisitModel) {
             .joinToString(", ")
             .ifBlank { "No measurements" }
     )
+    if (stageSummary && Metric.SLEEP in selected) Info("Estimated stages included")
     Info(
         "${noteIds.size.countLabel("journal entry", "journal entries")} · " +
             if (showId) "Identifiers enabled" else "No identifiers"
@@ -282,6 +295,13 @@ fun VisitContent(visit: Visit) {
         val days = visit.days.filter { it.metric == metric }
         Section(metric.title) {
             SourceLabel(metric)
+            if (metric == Metric.SLEEP && sel.stageSummary) {
+                val count = days.count { it.sleepDetail?.hasSpecificStages == true }
+                Info("Stage estimates on $count of ${days.size.countLabel("date")}.")
+                Detail(
+                    "Counts dates with light, deep or REM sleep. These estimates cannot diagnose sleep apnea."
+                )
+            }
             val check = visit.imports[metric]
             Fact("Last successful import", check?.completed?.pretty(visit.zone) ?: "None")
             Fact(
@@ -294,8 +314,11 @@ fun VisitContent(visit: Visit) {
         visit.comparisons[metric]?.let { result ->
             ComparisonPanel(days.filter { it.date <= end }.takeLast(35), metric, result)
         }
-        val recorded = days.count { it.total != null || it.heart.isNotEmpty() }
-        Info("$recorded of ${days.size} dates with observations. A recorded day may be incomplete.")
+        val recorded = days.count { it.recorded }
+        Info(
+            "$recorded of ${days.size.countLabel("date")} with observations. " +
+                "A recorded day may be incomplete."
+        )
         DailyPages(days, visit.zone)
     }
     if (sel.includeCuff) {
@@ -324,7 +347,7 @@ fun VisitContent(visit: Visit) {
                 }
             ) {
                 Info(
-                    "A sleep session starts before your first date. Its full duration and available stages are included."
+                    "A sleep session starts before your first date. Its full duration is included."
                 )
             }
             if (Metric.STEPS in sel.metrics) {
@@ -337,19 +360,50 @@ fun VisitContent(visit: Visit) {
             for (item in visit.observations.drop(page * 10).take(10)) {
                 HorizontalDivider()
                 Info("${item.metric.title}, ${item.source.writer}")
-                if (item.metric != Metric.HEART) {
+                if (item.metric.comparable || item.metric.shape == Shape.INTERVAL) {
                     Info("${item.start.pretty(visit.zone)} to ${item.end.pretty(visit.zone)}")
                     Info(
                         "Original offsets: ${item.startOffset ?: "unknown"} to ${item.endOffset ?: "unknown"}"
                     )
                 }
                 item.steps?.let { Info("$it interval steps. Do not sum these rows.") }
-                if (item.metric == Metric.SLEEP) {
-                    val summary = stages(item)
-                    Info("Unclassified seconds: ${summary.unclassified ?: "Stage conflict"}")
-                    summary.seconds.forEach { (phase, seconds) ->
-                        Info("${phase.name}: $seconds seconds")
+                if (item.metric == Metric.SLEEP && sel.stageSummary) {
+                    val summary = requireNotNull(item.stageSummary)
+                    SleepBreakdown(summary, item.stagesExpired, null)
+                    if (summary.issue == null && item.stages.isNotEmpty()) {
+                        var offset by remember(item.id) { mutableIntStateOf(0) }
+                        val stages = remember(item) { item.stages.sortedBy { it.start } }
+                        stages.drop(offset).take(10).forEach { stage ->
+                            Fact(
+                                stage.type.label,
+                                "${stage.start.pretty(
+                                    visit.zone
+                                )} to ${stage.end.pretty(visit.zone)}"
+                            )
+                        }
+                        if (offset > 0) Secondary("Previous stages") { offset -= 10 }
+                        if (offset + 10 < stages.size) Secondary("More stages") { offset += 10 }
                     }
+                }
+                if (item.samples.isNotEmpty()) {
+                    var offset by remember(item.metric, item.id) { mutableIntStateOf(0) }
+                    val samples = remember(item) { item.samples.sortedBy { it.at } }
+                    Detail(
+                        listOfNotNull(
+                            item.source.device,
+                            item.source.method.name.lowercase()
+                        ).joinToString(" · ")
+                    )
+                    samples.drop(offset).take(25).forEach {
+                        Fact(
+                            it.at.exact(visit.zone),
+                            sampleValue(item.metric, it.value, it.diastolic)
+                        )
+                        val context = sampleContext(it.qualifier, it.baselineC)
+                        if (context.isNotEmpty()) Detail(context)
+                    }
+                    if (offset > 0) Secondary("Previous readings") { offset -= 25 }
+                    if (offset + 25 < samples.size) Secondary("More readings") { offset += 25 }
                 }
                 if (item.pulses.isNotEmpty()) {
                     var start by remember(item.id) { mutableIntStateOf(0) }

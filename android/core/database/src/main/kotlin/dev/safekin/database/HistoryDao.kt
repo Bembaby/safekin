@@ -97,6 +97,20 @@ internal interface HistoryDao {
     @Query("SELECT * FROM PulseRow WHERE recordId IN (:ids) ORDER BY recordId, ordinal")
     suspend fun pulses(ids: List<Long>): List<PulseRow>
 
+    @Query("SELECT * FROM SampleRow WHERE recordId IN (:ids) ORDER BY recordId, ordinal")
+    suspend fun samples(ids: List<Long>): List<SampleRow>
+
+    @Query("SELECT count(*) FROM SampleRow WHERE recordId IN (:ids)")
+    suspend fun sampleCount(ids: List<Long>): Int
+
+    @Insert suspend fun addSamples(children: List<SampleRow>)
+
+    @Query("DELETE FROM SampleRow WHERE recordId=:recordId")
+    suspend fun clearSamples(recordId: Long)
+
+    @Query("DELETE FROM SampleRow WHERE day<:cutoff")
+    suspend fun pruneSamples(cutoff: Long)
+
     @Query("SELECT * FROM StageRow WHERE sessionId IN (:ids) ORDER BY sessionId, ordinal")
     suspend fun stages(ids: List<Long>): List<StageRow>
 
@@ -154,6 +168,12 @@ internal interface HistoryDao {
     )
     suspend fun dirty(zone: String, metric: Metric): List<DayRow>
 
+    @Query(
+        """SELECT d.day FROM DayRow d JOIN SummaryRow s ON s.dayKey=d.`key`
+        WHERE d.zone=:zone AND d.metric=:metric AND s.issue='PROVISIONAL' AND d.day<:today"""
+    )
+    suspend fun closedDays(zone: String, metric: Metric, today: Long): List<Long>
+
     @Upsert suspend fun save(row: DayRow)
 
     @Query("DELETE FROM SummaryRow WHERE dayKey=:key")
@@ -170,7 +190,8 @@ internal interface HistoryDao {
     suspend fun pruneTotals(cutoff: Long)
 
     @Query(
-        "UPDATE SummaryRow SET expired=1 WHERE dayKey IN (SELECT `key` FROM DayRow WHERE day<:cutoff)"
+        """UPDATE SummaryRow SET expired=1, stageTotals=NULL, sampleTimes=NULL
+           WHERE dayKey IN (SELECT `key` FROM DayRow WHERE day<:cutoff)"""
     )
     suspend fun expireDetail(cutoff: Long)
 
@@ -251,7 +272,7 @@ internal interface HistoryDao {
     suspend fun invalidateSleep()
 
     @Query(
-        "UPDATE SummaryRow SET expired=1 WHERE dayKey IN (SELECT `key` FROM DayRow WHERE metric='SLEEP' AND day<:cutoff)"
+        "UPDATE SummaryRow SET expired=1, stageTotals=NULL WHERE dayKey IN (SELECT `key` FROM DayRow WHERE metric='SLEEP' AND day<:cutoff)"
     )
     suspend fun expireSessions(cutoff: Long)
 

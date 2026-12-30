@@ -10,7 +10,8 @@ data class Access(
     val historySupported: Boolean = false,
     val history: Boolean = false,
     val backgroundSupported: Boolean = false,
-    val background: Boolean = false
+    val background: Boolean = false,
+    val unsupported: Set<Metric> = emptySet()
 )
 
 sealed interface Mutation {
@@ -43,7 +44,7 @@ interface HealthPort {
 
 enum class Category(val title: String, val defaultMonths: Int?) {
     TOTALS("Daily summaries", null),
-    DETAILS("Activity, heart samples and stages", 12),
+    DETAILS("Intervals, samples and sleep stages", 12),
     SESSIONS("Sleep sessions", null),
     CUFF("Cuff readings", null),
     JOURNAL("Journal entries", null),

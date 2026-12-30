@@ -3,7 +3,9 @@
 import unittest
 from xml.etree import ElementTree as ET
 
-from verify_android import NS, verify_private_components
+from verify_android import (
+    HEALTH, NS, PAIR_PHONE, PILOT, private_phone_permissions, verify_private_components,
+)
 
 
 class PrivatePhonePolicyTest(unittest.TestCase):
@@ -26,6 +28,24 @@ class PrivatePhonePolicyTest(unittest.TestCase):
 
     def test_compiled_signature_permission_and_private_startup(self):
         verify_private_components(self.manifest, self.app)
+
+    def test_previous_phone_is_recognized_only_for_existing_files_with_its_exact_permissions(self):
+        for key, code, track in ((PILOT, "3", "0.2"), (PAIR_PHONE, "4", "0.3")):
+            manifest = self.manifest
+            manifest.set(NS + "versionCode", code)
+            manifest.set(NS + "versionName", track + ".0-pilot")
+            with self.assertRaisesRegex(ValueError, "release"):
+                private_phone_permissions(key, manifest)
+            previous = private_phone_permissions(key, manifest, allow_previous=True)
+            self.assertEqual(5, sum(p.startswith(HEALTH) for p in previous))
+            manifest.set(NS + "versionName", track + ".1-pilot")
+            current = private_phone_permissions(key, manifest)
+            self.assertEqual(28, sum(p.startswith(HEALTH) for p in current))
+            self.assertEqual(current, private_phone_permissions(key, manifest, allow_previous=True))
+            self.assertLess(previous, current)
+            manifest.set(NS + "versionCode", "5")
+            with self.assertRaisesRegex(ValueError, "role"):
+                private_phone_permissions(key, manifest, allow_previous=True)
 
     def test_receiver_requires_its_own_signature_permission(self):
         permission = self.manifest.find("permission")

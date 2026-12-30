@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import dev.safekin.designsystem.Action
+import dev.safekin.designsystem.Detail
 import dev.safekin.designsystem.Info
 import dev.safekin.designsystem.OptionSwitch
 import dev.safekin.designsystem.SafeKinTheme
@@ -44,7 +45,33 @@ const val EXAMPLE = false
 
 // Pilot builds have their own build type. Only the Google Play package is a release.
 private const val PLAY = BuildConfig.BUILD_TYPE == "release"
+const val PRIVATE_READS = !PLAY
 private const val POLICY_URL = "https://safekin-demo.vercel.app/privacy"
+
+private val wearableGroups = listOf(
+    "vital signs" to listOf(
+        Metric.OXYGEN,
+        Metric.RESPIRATION,
+        Metric.RESTING_HEART,
+        Metric.HRV_RMSSD,
+        Metric.SKIN_TEMPERATURE,
+        Metric.BODY_TEMPERATURE,
+        Metric.BLOOD_PRESSURE
+    ),
+    "movement and exercise" to listOf(
+        Metric.STEP_CADENCE, Metric.DISTANCE, Metric.SPEED,
+        Metric.FLOORS, Metric.ELEVATION, Metric.EXERCISE, Metric.ACTIVE_ENERGY, Metric.TOTAL_ENERGY,
+        Metric.POWER, Metric.CYCLING_CADENCE, Metric.VO2_MAX, Metric.PUSHES
+    ),
+    "body measurements" to listOf(
+        Metric.WEIGHT,
+        Metric.BODY_FAT,
+        Metric.LEAN_MASS,
+        Metric.BODY_WATER,
+        Metric.BONE_MASS,
+        Metric.BASAL_ENERGY
+    )
+)
 
 fun environmentClock(): Clock = Clock.systemDefaultZone()
 
@@ -63,11 +90,11 @@ private val policy =
             "SafeKin Local is a development build for adults in the United States. Use a test profile. It organizes history for a visit and provides no diagnosis, emergency detection or treatment recommendations."
         },
         "You can use a journal, cuff readings and reports without a Health Connect grant. Choose each category separately. SafeKin reads only the categories you enable and never writes to Health Connect.",
-        "Choose steps for combined daily totals, sleep for recorded session and stage durations, or heart rate for timed samples. The records may include other apps and phone steps. A record does not establish wear time.",
+        "Choose steps for combined daily totals, sleep for recorded sessions and estimated stages, or heart rate for timed samples. The records may include other apps and phone steps. A record does not establish wear time.",
         if (PLAY) {
             "SafeKin imports from Health Connect only while you use the app. The first import covers up to 29 earlier days and today. Stop a category in Settings. Remove Android permissions in Health Connect."
         } else {
-            "Optional extended history reads earlier dates. Optional background access allows an import while the app is closed. Turn these off in Settings. Remove Android permissions in Health Connect."
+            "Optional wearable readings cover oxygen, breathing, heart, temperature, pressure, movement and body measurements. Each starts off. Optional extended history reads earlier dates. Background refresh can read enabled categories when the app is closed. Turn these off in Settings. Revoke Android access in Health Connect."
         },
         "The encrypted database stays on this phone. No account or hosted transfer is used. You can show Visit Mode and preview a PDF or CSV. This version cannot save or share report files.",
         "Details start with 12 months of retention. Summaries, session headers and manual entries stay until deleted. Use Settings to shorten retention or erase the local profile. Revoking a permission alone keeps existing local data."
@@ -176,13 +203,15 @@ fun PermissionChoices(state: PhoneState, model: VisitModel) {
                 "Read-only. The initial import covers up to 29 closed days and today. Phone steps can be included."
             )
         }
-        for (metric in Metric.entries) {
+        @Composable
+        fun choice(metric: Metric) {
             val chosen = metric in profile.imports
             val granted = metric in access.granted
+            val unsupported = metric in access.unsupported
             OptionSwitch(
                 metric.title,
                 chosen && granted,
-                access.available && !state.busy && !waiting
+                access.available && !unsupported && !state.busy && !waiting
             ) {
                 if (it) {
                     request = ReadChoice(metric.name, AccessRequest.read(metric))
@@ -190,10 +219,36 @@ fun PermissionChoices(state: PhoneState, model: VisitModel) {
                     enable(metric.name, false)
                 }
             }
+            if (unsupported) {
+                Detail(
+                    "This reading is unavailable on this version of Health Connect."
+                )
+            }
             if (chosen && !granted) {
-                Info("Permission missing. No new reads for ${metric.title.lowercase()}.")
+                if (!unsupported) {
+                    Info(
+                        "Permission missing. No new reads for ${metric.title.lowercase()}."
+                    )
+                }
                 Secondary("Stop importing ${metric.title.lowercase()}") {
                     enable(metric.name, false)
+                }
+            }
+        }
+        Metric.standard.forEach { choice(it) }
+        if (PRIVATE_READS) {
+            Title("More wearable readings")
+            Detail(
+                "Choose what to read. Devices and apps supply different records. A permission alone cannot confirm any measurements."
+            )
+            for ((label, metrics) in wearableGroups) {
+                var expanded by remember { mutableStateOf(false) }
+                val enabled = metrics.count { it in profile.imports }
+                Secondary((if (expanded) "Hide " else "Show ") + "$label · $enabled selected") {
+                    expanded = !expanded
+                }
+                if (expanded) {
+                    metrics.forEach { choice(it) }
                 }
             }
         }
@@ -269,7 +324,19 @@ fun PermissionChoices(state: PhoneState, model: VisitModel) {
                     Metric.SLEEP.name ->
                         "Read sleep sessions and available stages to show timing, gaps and duration. Sessions may include awake time."
 
-                    else -> return@let
+                    else -> {
+                        val metric = Metric.valueOf(choice.key)
+                        "Read ${metric.title.lowercase()} (${metric.unit}) " +
+                            "for history and visit reports. " +
+                            metric.description + when (metric) {
+                                Metric.STEP_CADENCE -> " Android uses the steps permission."
+
+                                Metric.CYCLING_CADENCE, Metric.EXERCISE ->
+                                    " Uses the shared exercise permission."
+
+                                else -> ""
+                            }
+                    }
                 }
             Confirm(
                 "Allow this read?",

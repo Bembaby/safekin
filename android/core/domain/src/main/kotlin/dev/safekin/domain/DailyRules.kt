@@ -17,25 +17,41 @@ fun steps(date: LocalDate, aggregate: StepTotal, today: LocalDate): Day {
     return Day(date, Metric.STEPS, aggregate.count, aggregate.writers, reason)
 }
 
-fun stages(session: Reading): SleepDetail {
-    require(session.metric == Metric.SLEEP)
-    var last = session.start
-    var accounted = Duration.ZERO
+fun stages(session: Reading): SleepDetail = stageTotals(listOf(session))
+
+private fun stageTotals(sessions: List<Reading>): SleepDetail {
     val totals = mutableMapOf<SleepPhase, Duration>()
-    for (stage in session.stages.sortedBy { it.start }) {
-        if (stage.start < session.start || stage.end > session.end || stage.start >= stage.end) {
-            return SleepDetail(emptyMap(), null, Issue.INVALID)
+    var uncovered = Duration.ZERO
+    for (session in sessions) {
+        require(session.metric == Metric.SLEEP)
+        var last = session.start
+        uncovered += Duration.between(session.start, session.end)
+        for (stage in session.stages.sortedBy { it.start }) {
+            if (stage.start < session.start || stage.end > session.end ||
+                stage.start >= stage.end
+            ) {
+                return SleepDetail(emptyMap(), null, Issue.INVALID)
+            }
+            if (stage.start < last) return SleepDetail(emptyMap(), null, Issue.OVERLAP)
+            val length = Duration.between(stage.start, stage.end)
+            if (stage.type != SleepPhase.UNKNOWN) {
+                uncovered -= length
+                totals[stage.type] = (totals[stage.type] ?: Duration.ZERO) + length
+            }
+            last = stage.end
         }
-        if (stage.start < last) return SleepDetail(emptyMap(), null, Issue.OVERLAP)
-        val length = Duration.between(stage.start, stage.end)
-        if (stage.type != SleepPhase.UNKNOWN) {
-            accounted += length
-            totals[stage.type] = (totals[stage.type] ?: Duration.ZERO) + length
-        }
-        last = stage.end
     }
-    val uncovered = Duration.between(session.start, session.end) - accounted
-    return SleepDetail(totals.mapValues { it.value.seconds }, uncovered.seconds, null)
+    // Apportion fractional seconds once so displayed components add up to elapsed seconds.
+    // A phase the source never reported must stay absent.
+    totals[SleepPhase.UNKNOWN] = uncovered
+    val seconds = totals.mapValues { it.value.seconds }.toMutableMap()
+    val elapsed = totals.values.fold(Duration.ZERO, Duration::plus).seconds
+    val remainder = (elapsed - seconds.values.sum()).toInt()
+    for (phase in totals.keys.sortedByDescending { totals.getValue(it).nano }.take(remainder)) {
+        seconds[phase] = seconds.getValue(phase) + 1L
+    }
+    val gaps = seconds.remove(SleepPhase.UNKNOWN)
+    return SleepDetail(seconds, gaps, null)
 }
 
 fun sleep(
@@ -78,7 +94,16 @@ fun sleep(
         } else {
             null
         }
-    return Day(date, Metric.SLEEP, seconds, sources, issue, sessions = entries.size)
+    val breakdown = if (seconds != null && sources.size == 1) stageTotals(entries) else null
+    return Day(
+        date,
+        Metric.SLEEP,
+        seconds,
+        sources,
+        issue,
+        sessions = entries.size,
+        sleepDetail = breakdown
+    )
 }
 
 fun heart(date: LocalDate, records: List<Reading>, zone: ZoneId, today: LocalDate): Day {
@@ -134,7 +159,7 @@ fun comparePeriods(earlier: List<Day>, recent: List<Day>): Comparison {
     require(earlier.isNotEmpty() && recent.isNotEmpty())
     val both = earlier + recent
     require(both.zipWithNext().all { (a, b) -> b.date > a.date })
-    require(both.map { it.metric }.distinct().size == 1 && both.first().metric != Metric.HEART)
+    require(both.map { it.metric }.distinct().size == 1 && both.first().metric.comparable)
     fun policies(rows: List<Day>) = rows
         .filter { it.usable }
         .map { listOf(it.sources, it.normalization, it.rule, it.eligibility) }

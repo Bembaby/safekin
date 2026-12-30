@@ -27,6 +27,14 @@ PRIVATE_FILE = re.compile(
     re.IGNORECASE,
 )
 
+# One human author per commit. Coding tools add these lines unless told otherwise.
+CREDIT = re.compile(
+    r"^\W*(?:co-?authored-by\s*:"
+    r"|(?:generated|assisted|written|made)[ -](?:with|by)\b.*"
+    r"\b(?:claude|anthropic|copilot|codex|chatgpt|openai|cursor|gemini|devin|aider|windsurf|jules)\b)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
 
 def check(condition, message):
     if not condition:
@@ -130,6 +138,14 @@ def check_files(paths):
     print(f"Checked {len(paths)} source files, {len(sequence)} decisions and {len(rows)} evidence entries.")
 
 
+def check_commit_credit():
+    # The current branch only. Local checkpoint refs are not part of a contribution.
+    log = subprocess.check_output(["git", "log", "-z", "--format=%h%n%B", "HEAD"], cwd=ROOT)
+    for entry in log.decode("utf-8", "replace").split("\0"):
+        commit, _, message = entry.partition("\n")
+        check(not CREDIT.search(message), f"Remove the co-author or tool credit from commit {commit}")
+
+
 def check_secrets(scanner, paths):
     # Scan Git history and the exact non-ignored text set. Exclude private local runtime state.
     # T3 Code keeps unpushed working tree checkpoints under refs/t3. The second scan covers the
@@ -153,6 +169,7 @@ def main():
             print(error, file=sys.stderr)
         sys.exit(1)
     check_files(paths)
+    check_commit_credit()
     if args.gitleaks:
         check_secrets(args.gitleaks, paths)
     for error in ERRORS:

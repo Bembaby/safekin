@@ -208,7 +208,7 @@ See the [delivery criteria](docs/architecture/README.md#delivery-sequence) and [
 
 ## Contributing
 
-See the [development standards](CONTRIBUTING.md). Feedback on everyday caregiver needs, device compatibility and the visit report is welcome now. Use fictional examples in public issues. Please leave real readings, reports and identifying details out.
+See the [development standards](CONTRIBUTING.md). [A person writes and reviews every pull request](CONTRIBUTING.md#a-person-writes-and-reviews-every-pull-request), and commits carry no co-author or AI tool credit. Feedback on everyday caregiver needs, device compatibility and the visit report is welcome now. Use fictional examples in public issues. Please leave real readings, reports and identifying details out.
 
 If you work in geriatrics, home care, or nursing, input on which metrics genuinely predict decline (and which are just noise on a marketing page) would shape this more than any code.
 

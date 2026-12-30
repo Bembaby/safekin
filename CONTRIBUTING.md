@@ -4,6 +4,17 @@ SafeKin has a [runnable synthetic lab](TESTING.md). The standards below govern t
 
 [Architecture](docs/architecture/README.md) · [Android](docs/architecture/android.md) · [Measurement rules](docs/architecture/health-data.md) · [Visit reports](docs/architecture/visit-reports.md) · [Dashboard](docs/architecture/dashboard.md) · [REST API](docs/architecture/api.md) · [Data and sync](docs/architecture/data-and-sync.md) · [Access and operations](docs/architecture/access-and-operations.md) · [Deployment](docs/architecture/deployment.md) · [Security verification](docs/architecture/security-verification.md) · [Research](docs/research/README.md)
 
+## A person writes and reviews every pull request
+
+This applies to every contribution, including the owner's. Use any editor or AI tool you like to write code. You are responsible for all of it.
+
+- **Review it yourself first.** Read the whole diff, run the change, and be ready to explain every line without a tool's help. Do this before you open the pull request. The maintainer's review comes second.
+- **Write it in your own voice.** Write the title, description, commit messages and review replies yourself. Short and plain is fine, and so is imperfect English. Do not paste text a tool generated for you.
+- **No co-authors.** Each commit has one human author. Leave out `Co-authored-by` trailers for tools and people, "Generated with" lines and tool badges. Name a person who helped in the pull request description. Many tools add this credit by default, so check `git log` before you push.
+- **You press the button.** An agent or bot must not open a pull request or issue, or reply to a review, on its own.
+
+The maintainer may close a pull request that nobody appears to have reviewed. You are welcome to come back with one you have. The [source check](tools/verify_repository.py) rejects co-author trailers and AI tool credit in commit messages.
+
 ## Before a change
 
 Describe who benefits, one observable success case, and what should happen when data is absent, delayed or unauthorized. A new measurement also needs a source, unit, recording method, permission rationale, retention rule and a test for missing coverage. Label vendor documentation, observed device behavior and design assumptions separately.
@@ -98,7 +109,7 @@ Every applicable mandatory security and data integrity case must pass at its ass
 
 Open a [public issue](https://github.com/Bembaby/safekin/issues/new) for a feature idea or ordinary bug. Submit code and documentation through a pull request from a fork. Only the repository owner can merge. Changes to main require a pull request with resolved review discussions, including the owner's changes. The owner reviews external contributions before merging. The rule requires no second approver, so the sole maintainer can merge their own work.
 
-1. Use a short-lived branch for one reviewable change. Give the PR a descriptive title. Include user-visible behavior, permission or data changes, test evidence and any migration or rollback steps. List skipped checks and the reason.
+1. Follow [the rule on human review](#a-person-writes-and-reviews-every-pull-request). Use a short-lived branch for one reviewable change. Give the PR a descriptive title. Include user-visible behavior, permission or data changes, test evidence and any migration or rollback steps. List skipped checks and the reason.
 2. GitHub Actions should run formatting and static analysis, dependency and secret checks, module checks, unit and integration tests, dashboard checks, Android lint and applicable emulator tests. Contract changes trigger Android and server jobs, including the web build. Run documentation link and forbidden punctuation checks on docs changes. Use permitted GitHub-owned actions pinned to full commit SHAs, grant minimum token permissions and isolate untrusted contributions from credentials. [GitHub secure use](https://docs.github.com/en/actions/reference/security/secure-use)
 3. Use Spotless with Google Java Format for Java and ktlint for Kotlin. The Gradle Kotlin scripts use ktfmt. Run the affected wrapper's `:spotlessCheck` before sending a change. Use UTF-8 and LF in text files. Keep logs, failure snapshots, build scans, notices and CI artifacts free of real health data and secrets. Write direct language and avoid em dashes.
 4. Before tagging a release, review [readiness for each affected product](docs/architecture/testing.md#release-decisions). Verify clean installation, upgrade and compatibility. Exercise backup restoration for service releases. Review dependency licenses, record unresolved risks and publish migration and privacy notes. Keep demonstration data separate from real deployments. Never ship a demo authentication bypass.
